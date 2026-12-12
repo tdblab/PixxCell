@@ -76,6 +76,19 @@ const BRIGHT = /\b(dic|bf|bright[\s_-]?field|brightfield|trans(mitted)?|phase([\
 export function hexToRgb(h) { const v = parseInt(h.replace('#', ''), 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; }
 const isGrayish = (h) => { if (!h) return true; const [r, g, b] = hexToRgb(h); return Math.max(r, g, b) - Math.min(r, g, b) < 0.12; };
 
+const PURE = { R: '#FF0000', G: '#00FF00', B: '#0000FF', C: '#00FFFF', M: '#FF00FF', Y: '#FFFF00' };
+// order used when a channel has no dye information, or its color is already taken
+const PURE_ORDER = [PURE.R, PURE.G, PURE.B, PURE.M, PURE.C, PURE.Y];
+// emission (nm): violet/blue dyes -> blue, green -> green, orange/red -> red, far red -> magenta
+function pureForWavelength(nm) { return nm < 500 ? PURE.B : nm < 565 ? PURE.G : nm < 640 ? PURE.R : PURE.M; }
+// a color stored in the file, snapped to the nearest pure color
+function pureForHex(hex) {
+  const [r, g, b] = hexToRgb(hex);
+  let best = PURE.R, bd = Infinity;
+  for (const c of Object.values(PURE)) { const [R, G, B] = hexToRgb(c); const d = (r - R) ** 2 + (g - G) ** 2 + (b - B) ** 2; if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+
 export function defaultChannels(file, s, loaded) {
   const n = s.sizeC;
   // gene names from the file name, matched to the channels by the recorded lasers (as in D-CIPHER)
@@ -100,14 +113,16 @@ export function defaultChannels(file, s, loaded) {
     let name = meta.name || '';
     if ((!name || /^(ch|c|channel)?[\s_:.#-]*\d+$/i.test(name.trim())) && parsed && parsed[i] && !parsed[i].padded) name = parsed[i].gene;
     if (!name) name = n === 3 && /bitmap|image/i.test(file.format) ? ['Red', 'Green', 'Blue'][i] : `Channel ${i + 1}`;
+    // default colors are pure primary and secondary colors, so channels stay easy to tell apart;
+    // the dye decides which one (blue, green, red or magenta) and people can change it in the Channels tab
     let color = null;
-    if (n === 3 && /bitmap|image/i.test(file.format)) color = ['#FF0000', '#00FF00', '#0000FF'][i];
-    else if (NUCLEAR.test(name) || (parsed && parsed[i] && parsed[i].role === 'nuclear')) color = '#4F7BFF';
+    if (n === 3 && /bitmap|image/i.test(file.format)) color = [PURE.R, PURE.G, PURE.B][i];
+    else if (NUCLEAR.test(name) || (parsed && parsed[i] && parsed[i].role === 'nuclear')) color = PURE.B;
     else if (BRIGHT.test(name)) color = '#D6D6D6';   // brightfield / DIC / phase: grey
-    else if (meta.color && !isGrayish(meta.color)) color = meta.color.toUpperCase();
-    else if (meta.emission) color = colorForWavelength(meta.emission);
-    else if (parsed && parsed[i] && parsed[i].em) color = colorForWavelength(parsed[i].em < 10 ? parsed[i].em * 1000 : parsed[i].em);
-    if (!color || used.has(color)) color = PALETTE.find((c) => !used.has(c)) || PALETTE[i % PALETTE.length];
+    else if (meta.emission) color = pureForWavelength(meta.emission);
+    else if (parsed && parsed[i] && parsed[i].em) color = pureForWavelength(parsed[i].em < 10 ? parsed[i].em * 1000 : parsed[i].em);
+    else if (meta.color && !isGrayish(meta.color)) color = pureForHex(meta.color);
+    if (!color || used.has(color)) color = PURE_ORDER.find((c) => !used.has(c)) || PURE_ORDER[i % PURE_ORDER.length];
     used.add(color);
     const ch = { index: i, name, color, rgb: hexToRgb(color), lut: n === 1 ? 'gray' : null, visible: !meta.hidden && !(n > 1 && BRIGHT.test(name)), gamma: 1, opacity: 0.6,
       hist: L.hist, volHist: L.volHist || L.hist, rawScale: L.rawScale, rawOffset: L.rawOffset, black: 0, white: 1 };
