@@ -126,7 +126,9 @@ export function defaultChannels(file, s, loaded) {
     used.add(color);
     const ch = { index: i, name, color, rgb: hexToRgb(color), lut: n === 1 ? 'gray' : null, visible: !meta.hidden && !(n > 1 && BRIGHT.test(name)), gamma: 1, opacity: 0.6,
       hist: L.hist, volHist: L.volHist || L.hist, rawScale: L.rawScale, rawOffset: L.rawOffset, black: 0, white: 1 };
-    Object.assign(ch, autoLevels(L.hist));
+    // true-color pictures (RGB photos, H&E slide scans) keep their real levels so the colors look as scanned
+    const trueColor = n === 3 && (/bitmap|image/i.test(file.format) || s.channels.map((c) => c.name).join('') === 'RGB') && /uint8/.test(s.dtype || '');
+    if (!trueColor) Object.assign(ch, autoLevels(L.hist));
     return ch;
   });
 }

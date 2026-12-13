@@ -21,7 +21,7 @@ export const SUPPORTED = [
   { ext: ['.obf', '.msr'], label: 'Abberior OBF (STEDYCON, Imspector)' },
   { ext: ['.qptiff'], label: 'Akoya QPTIFF' },
   { ext: ['.dv', '.r3d'], label: 'DeltaVision' },
-  { ext: ['.mrc', '.rec', '.mrcs'], label: 'MRC' },
+  { ext: ['.mrc', '.rec', '.mrcs', '.map'], label: 'MRC / EM map' },
   { ext: ['.png', '.jpg', '.jpeg', '.bmp', '.webp'], label: 'PNG / JPEG / BMP' },
 ];
 
@@ -62,7 +62,7 @@ export async function openImage(src) {
   if (ascii.startsWith('\x89HDF\r\n\x1a\n') || ext === '.ims') return openIMS(src);
   if ((head[0] === 0x49 && head[1] === 0x49) || (head[0] === 0x4d && head[1] === 0x4d)) return ext === '.stk' ? openSTK(src) : openTiff(src);
   if (ext === '.dv' || ext === '.r3d') return openDV(src);
-  if (ext === '.mrc' || ext === '.rec' || ext === '.mrcs') return openMRC(src);
+  if (ext === '.mrc' || ext === '.rec' || ext === '.mrcs' || ext === '.map') return openMRC(src);
   if (head[0] === 0x89 && ascii.slice(1, 4) === 'PNG') return openBitmap(src);
   if (head[0] === 0xff && head[1] === 0xd8) return openBitmap(src);
   if (ascii.startsWith('BM') || ascii.startsWith('RIFF')) return openBitmap(src);

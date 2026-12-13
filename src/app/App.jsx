@@ -21,11 +21,11 @@ const ACCEPT_EXT = SUPPORTED.flatMap((x) => x.ext);
 async function filesFromEntries(entries) {
   const out = [];
   const walk = async (en) => {
-    if (en.isFile) { try { out.push(await new Promise((res, rej) => en.file(res, rej))); } catch { /* unreadable */ } return; }
+    if (en.isFile) { try { out.push(await new Promise((res, rej) => en.file(res, rej))); } catch { out.blocked = true; } return; }
     if (!en.isDirectory) return;
     const rd = en.createReader();
     for (;;) {
-      const batch = await new Promise((res) => rd.readEntries(res, () => res([])));
+      const batch = await new Promise((res) => rd.readEntries(res, () => { out.blocked = true; res([]); }));
       if (!batch.length) break;
       for (const x of batch) await walk(x);
     }
@@ -290,7 +290,9 @@ export function App() {
       if (!entries.some((en) => en.isDirectory)) { if (dt.files?.length) addFilesRef.current(dt.files); return; }
       filesFromEntries(entries).then((list) => {
         const ok = list.filter((f) => ACCEPT_EXT.some((x) => f.name.toLowerCase().endsWith(x)));
-        if (ok.length) addFilesRef.current(ok); else say('No microscope image files were found in that folder.', 'error');
+        if (ok.length) addFilesRef.current(ok);
+        else if (list.blocked) say('The browser did not let PixxCell look inside that folder. This happens when PixxCell is opened as a file on your computer instead of from the website. Open the folder and select the files instead (for an .nd file, select it together with its .STK files).', 'error');
+        else say('No microscope image files were found in that folder.', 'error');
       });
     };
     window.addEventListener('dragenter', over); window.addEventListener('dragover', over); window.addEventListener('drop', drop);
@@ -664,7 +666,7 @@ function TutorialDialog({ onClose }) {
   // the video has its captions built in
   return (
     <Modal title="Video tutorial (2 minutes)" icon="play" onClose={onClose} wide>
-      <video class="tutvid" src={ONLINE + 'PixxCell_Viewer_tutorial_1080p.mp4'} controls autoplay playsInline preload="auto" />
+      <video class="tutvid" src={ONLINE + 'PixxCell_Viewer_tutorial_720p_small.mp4'} controls autoplay playsInline preload="auto" />
     </Modal>
   );
 }

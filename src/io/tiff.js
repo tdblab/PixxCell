@@ -80,7 +80,7 @@ function pageInfo(ifd) {
     width: g(256, 0), height: g(257, 0), bits, spp, fmt,
     compression: g(259, 1), predictor: g(317, 1), planar: g(284, 1),
     rowsPerStrip: g(278, 0xffffffff), tileW: g(322, 0), tileH: g(323, 0),
-    subfile: g(254, 0), photometric: g(262, 1),
+    subfile: g(254, 0), photometric: g(262, 1), jpegTables: T[347]?.value || null,
   };
 }
 
@@ -88,6 +88,28 @@ function dtypeOf(bits, fmt) {
   if (fmt === 3) return bits === 64 ? 'float64' : 'float32';
   if (fmt === 2) return bits === 8 ? 'int8' : bits === 16 ? 'int16' : 'int32';
   return bits <= 8 ? 'uint8' : bits <= 16 ? 'uint16' : 'uint32';
+}
+
+// JPEG-compressed TIFF tiles (slide scanners, QPTIFF H&E): the browser decodes them. Shared tables (tag 347)
+// are joined in front of each tile. Returns the tile as 8-bit samples, interleaved like other chunks.
+async function decodeJPEG(raw, info, w, h) {
+  if (info.bits !== 8) throw new Error(`${info.bits}-bit JPEG TIFFs are not supported`);
+  let bytes = raw;
+  const t = info.jpegTables;
+  if (t && t.length > 4) {
+    const tb = t instanceof Uint8Array ? t : Uint8Array.from(t);
+    bytes = new Uint8Array(tb.length - 2 + raw.length - 2);
+    bytes.set(tb.subarray(0, tb.length - 2)); bytes.set(raw.subarray(2), tb.length - 2);
+  }
+  if (typeof createImageBitmap !== 'function' || typeof OffscreenCanvas !== 'function') throw new Error('This browser cannot decode JPEG-compressed TIFF files');
+  const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const cv = new OffscreenCanvas(w, h), g = cv.getContext('2d', { willReadFrequently: true });
+  g.drawImage(bmp, 0, 0); bmp.close();
+  const rgba = g.getImageData(0, 0, w, h).data;
+  const spp = info.planar === 2 ? 1 : info.spp;
+  const out = new Uint8Array(w * h * spp);
+  for (let i = 0, o = 0; i < w * h; i++) for (let k = 0; k < spp; k++) out[o++] = rgba[i * 4 + Math.min(k, 2)];
+  return out;
 }
 
 async function decodeChunk(src, offset, count, info, le, w, h) {
@@ -102,6 +124,7 @@ async function decodeChunk(src, offset, count, info, le, w, h) {
     case 8: case 32946: data = inflate(raw); break;
     case 32773: data = packbits(raw, expected); break;
     case 50000: case 34926: data = zstd(raw); break;
+    case 6: case 7: return decodeJPEG(raw, info, w, h);
     default: throw new Error(`TIFF compression ${info.compression} is not supported in the browser. Re-save as uncompressed, LZW, Deflate or Zstd TIFF.`);
   }
   if (info.predictor === 3) data = undoPredictor3(new Uint8Array(data), w, h, spp, bps);
@@ -408,17 +431,37 @@ export async function openTiff(src) {
 
   // ---- Plain / QPTIFF / multi-page ----
   // keep full-resolution pages only (skip thumbnails and pyramid levels)
-  const full = ifds.filter((f) => {
+  let full = ifds.filter((f) => {
     const pi = pageInfo(f);
     return (pi.subfile & 1) === 0 && pi.width === p0.width && pi.height === p0.height;
   });
+  // whole-slide scans can be far bigger than a browser can hold; use the largest lower-resolution copy stored
+  // in the file (same shape) that fits, and say so
+  const LIMIT = 50e6;
+  let scale = 1;
+  if (p0.width * p0.height > LIMIT) {
+    const ar = p0.width / p0.height;
+    let best = null;
+    for (const f of ifds) {
+      const pi = pageInfo(f);
+      if (pi.width * pi.height > LIMIT || pi.width < 256 || Math.abs(pi.width / pi.height - ar) > 0.02 * ar) continue;
+      if (!best || pi.width > best.width) best = pi;
+    }
+    if (best) {
+      const lvl = ifds.filter((f) => { const pi = pageInfo(f); return pi.width === best.width && pi.height === best.height; });
+      scale = p0.width / best.width;
+      full = lvl.slice(0, Math.max(1, full.length));
+      reader.note = `This image is very large (${p0.width.toLocaleString()} × ${p0.height.toLocaleString()} pixels), so PixxCell shows the ${best.width.toLocaleString()} × ${best.height.toLocaleString()} copy stored in the file.`;
+    } else throw new Error(`This image is too large to open in a browser (${p0.width.toLocaleString()} × ${p0.height.toLocaleString()} pixels) and has no smaller copy inside`);
+  }
+  const P = scale === 1 ? p0 : pageInfo(full[0]);
   const s = emptySeries();
   s.name = src.name;
-  s.sizeX = p0.width; s.sizeY = p0.height;
-  s.dtype = dtypeOf(p0.bits, p0.fmt);
+  s.sizeX = P.width; s.sizeY = P.height;
+  s.dtype = dtypeOf(P.bits, P.fmt);
   const isQP = lname.endsWith('.qptiff') || (typeof desc === 'string' && desc.includes('PerkinElmer-QPI'));
-  const rgb = p0.spp > 1 && p0.photometric === 2;
-  if (isQP) {
+  const rgb = p0.spp > 1 && (p0.photometric === 2 || p0.photometric === 6);
+  if (isQP && p0.spp === 1) {
     s.sizeC = full.length; s.sizeZ = 1;
     s.channels = full.map((f, i) => {
       const d = f.tags[270]?.value || '';
@@ -435,14 +478,15 @@ export async function openTiff(src) {
   }
   if (xres && resUnit !== 1) {
     const perUnitUm = resUnit === 3 ? 1e4 : 25400;
-    const px = perUnitUm / xres;
-    if (px > 0 && px < 1000 && xres !== 72 && xres !== 1) s.physical = { x: px, y: px, z: null };
+    const px = (perUnitUm / xres) * scale;
+    if (px > 0 && px < 1000 * scale && xres !== 72 && xres !== 1) s.physical = { x: px, y: px, z: null };
   }
   s.metaSource = isQP ? 'QPTIFF' : 'TIFF tags';
+  if (isQP) reader.format = 'QPTIFF';
   reader.series = [s];
   reader.planeCandidates = full.length;
   reader.readPlane = async (si, c, z, t) => {
-    if (isQP) return (await readPage(src, full[c], le))[0];
+    if (isQP && p0.spp === 1) return (await readPage(src, full[c], le))[0];
     const planes = await readPage(src, full[z], le);
     return planes[c] || planes[0];
   };

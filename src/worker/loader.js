@@ -159,7 +159,7 @@ self.onmessage = async (e) => {
       files.set(m.id, { reader, src });
       const miss = reader.missing && reader.missing.length;
       r = { result: { format: reader.format || '', series: reader.series.map(seriesSummary),
-        warning: miss ? `${miss} of the image files listed in ${m.file.name} were not given, so those parts show as black.` : '' } };
+        warning: miss ? `${miss} of the image files listed in ${m.file.name} were not given, so those parts show as black.` : (reader.note || '') } };
     } else if (m.type === 'load') r = await load(m);
     else if (m.type === 'plane') r = await plane(m);
     else if (m.type === 'close') { files.delete(m.id); r = { result: true }; }
