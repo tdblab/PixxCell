@@ -16,7 +16,7 @@ export const SHOTS = {
   ],
   measure: [{ img: '2d_ruler', caption: 'Zoomed in, with a measurement and the scale bar. The bottom-left corner shows the position and channel values under the mouse.' }],
   snap: [{ img: 'snapshot', caption: 'The Save picture window.' }],
-  video: [{ img: 'video', caption: 'The Record video window: pick a movement, the length and the size, then click Record.' }],
+  video: [{ img: 'video', caption: 'The Record video window: choose the camera movement, how the channels appear, and the output, then click Record.' }],
   compat: [{ img: 'info', caption: 'The Info tab shows what the file says about itself, and what is drawing the image (graphics card or processor).' }],
 };
 

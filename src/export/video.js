@@ -3,6 +3,8 @@
 import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Target } from 'mp4-muxer';
 import { Muxer as WebmMuxer, ArrayBufferTarget as WebmTarget } from 'webm-muxer';
 import { quat } from '../render/math.js';
+import { GIFEncoder, quantize, applyPalette } from 'gifenc/dist/gifenc.esm.js';
+import { Zip, ZipPassThrough } from 'fflate';
 
 // Some encoders (Firefox on Windows) send frames without the decoder setup the MP4 file needs. These helpers
 // rebuild it from the H.264 parameter sets (SPS/PPS) inside the first key frame.
@@ -51,6 +53,8 @@ async function pickCodec(W, H, fps, bitrate, webmOnly = false) {
 
 // frame(i) must return a canvas (OffscreenCanvas or HTMLCanvasElement) of size W x H holding frame i
 export async function recordVideo(args) {
+  if (args.output === 'gif') return recordGIF(args);
+  if (args.output === 'png') return recordPNGs(args);
   try { return await encodeVideo(args); }
   catch (e) {
     if (!e.noSetup) throw e;
@@ -143,6 +147,39 @@ async function recordWithMediaRecorder({ W, H, fps, frames, frame, onProgress, i
   return { blob: new Blob(parts, { type }), ext: type.includes('mp4') ? 'mp4' : 'webm', codec: type };
 }
 
+// Animated GIF (plays in slides and chats without a video player). One color table per frame.
+async function recordGIF({ W, H, fps, frames, frame, onProgress, isCancelled, loop = true }) {
+  const gif = GIFEncoder(), delay = Math.round(1000 / fps);
+  for (let i = 0; i < frames; i++) {
+    if (isCancelled && isCancelled()) return null;
+    const cv = await frame(i), px = cv.getContext('2d').getImageData(0, 0, W, H).data;
+    const pal = quantize(px, 256), idx = applyPalette(px, pal);
+    gif.writeFrame(idx, W, H, { palette: pal, delay, repeat: loop ? 0 : -1 });
+    if (onProgress) onProgress((i + 1) / frames);
+    if (i % 4 === 3) await new Promise((r) => setTimeout(r, 0));
+  }
+  gif.finish();
+  return { blob: new Blob([gif.bytes()], { type: 'image/gif' }), ext: 'gif', codec: 'gif' };
+}
+
+// Every frame as a PNG picture, packed in one ZIP file, for video editors.
+async function recordPNGs({ W, H, frames, frame, onProgress, isCancelled, stem = 'frame' }) {
+  const parts = []; let err = null;
+  const zip = new Zip((e, chunk) => { if (e) err = e; else parts.push(chunk); });
+  const digits = Math.max(4, String(frames).length);
+  for (let i = 0; i < frames; i++) {
+    if (isCancelled && isCancelled()) return null;
+    const cv = await frame(i);
+    const blob = cv.convertToBlob ? await cv.convertToBlob({ type: 'image/png' }) : await new Promise((r) => cv.toBlob(r, 'image/png'));
+    const f = new ZipPassThrough(`${stem}_${String(i + 1).padStart(digits, '0')}.png`);   // PNG is already compressed
+    zip.add(f); f.push(new Uint8Array(await blob.arrayBuffer()), true);
+    if (err) throw err;
+    if (onProgress) onProgress((i + 1) / frames);
+  }
+  zip.end();
+  return { blob: new Blob(parts, { type: 'application/zip' }), ext: 'zip', codec: 'png' };
+}
+
 // Camera paths. Each returns the camera state for progress u in [0, 1], starting from the current view `base`.
 export const VIDEO_PRESETS = [
   { id: 'turntable', name: 'Turntable 360°', hint: 'One full turn around the vertical axis of the screen.' },
@@ -152,21 +189,24 @@ export const VIDEO_PRESETS = [
   { id: 'zoomspin', name: 'Zoom in and turn', hint: 'Moves closer while turning half way round. Ends on a close-up.' },
   { id: 'reveal', name: 'Top view to 3D', hint: 'Starts looking straight down (like the microscope), then tilts to reveal depth and turns.' },
 ];
-export function presetCamera(id, base, u) {
+// `turns` (number of full turns or swings) and `dir` (1 or -1, the direction) default to the original paths.
+export function presetCamera(id, base, u, { turns = 1, dir = 1 } = {}) {
   const c = base.clone();
   const ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * x);
   const spin = (ax, a) => quat.norm(quat.mul(quat.axisAngle(ax, a), base.q));
-  if (id === 'turntable') c.q = spin([0, 1, 0], 2 * Math.PI * u);
-  else if (id === 'tumble') c.q = spin([1, 0, 0], 2 * Math.PI * u);
-  else if (id === 'rock') c.q = spin([0, 1, 0], (30 * Math.PI / 180) * Math.sin(2 * Math.PI * u));
+  const T = 2 * Math.PI * turns * dir;
+  if (id === 'still') return c;
+  if (id === 'turntable') c.q = spin([0, 1, 0], T * u);
+  else if (id === 'tumble') c.q = spin([1, 0, 0], T * u);
+  else if (id === 'rock') c.q = spin([0, 1, 0], dir * (30 * Math.PI / 180) * Math.sin(2 * Math.PI * turns * u));
   else if (id === 'orbit') {
-    const q1 = quat.axisAngle([0, 1, 0], 2 * Math.PI * u), q2 = quat.axisAngle([1, 0, 0], 0.35 * Math.sin(2 * Math.PI * u));
+    const q1 = quat.axisAngle([0, 1, 0], T * u), q2 = quat.axisAngle([1, 0, 0], 0.35 * Math.sin(2 * Math.PI * turns * u));
     c.q = quat.norm(quat.mul(q2, quat.mul(q1, base.q)));
-  } else if (id === 'zoomspin') { c.q = spin([0, 1, 0], Math.PI * ease(u)); c.dist = base.dist * (1 - 0.45 * ease(u)); }
+  } else if (id === 'zoomspin') { c.q = spin([0, 1, 0], dir * Math.PI * turns * ease(u)); c.dist = base.dist * (1 - 0.45 * ease(u)); }
   else if (id === 'reveal') {
     const top = [0, 0, 0, 1];
     const tilt = quat.axisAngle([1, 0, 0], -0.9 * ease(Math.min(1, u * 2)));
-    const turn = quat.axisAngle([0, 1, 0], u < 0.5 ? 0 : 2 * Math.PI * ease((u - 0.5) * 2) * 0.5);
+    const turn = quat.axisAngle([0, 1, 0], u < 0.5 ? 0 : dir * Math.PI * turns * ease((u - 0.5) * 2));
     c.q = quat.norm(quat.mul(turn, quat.mul(tilt, top)));
   }
   return c;

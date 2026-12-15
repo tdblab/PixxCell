@@ -5,6 +5,7 @@ import { ACCEPT, SUPPORTED } from '../io/formats.js';
 import { groupFiles } from './group.js';
 import { encodeBMP, encodeTIFF, canvasToBlob, download } from '../export/encode.js';
 import { recordVideo, VIDEO_PRESETS, presetCamera } from '../export/video.js';
+import { CHANNEL_STYLES, channelSteps, stepAt, chansWith, gridLayout, frameSize, SHAPES, keyCamera } from '../export/videoplan.js';
 import { Icon, Logo, Q, Row, Seg, Toggle, Slider, Range2, Histogram, ColorPicker, Progress } from './ui.jsx';
 
 const SITE = 'https://tirthadasbanerjee.com';
@@ -52,6 +53,9 @@ export function App() {
   const [panel, setPanel] = useState(true);
   const [tab, setTab] = useState('channels');
   const [dialog, setDialog] = useState(null);
+  const [keys, setKeys] = useState([]);            // views saved for the video's own camera path
+  const [keyPick, setKeyPick] = useState(false);   // the small bar for saving those views is showing
+  const videoSaved = useRef(null);                 // video settings kept while the window is closed
   const [hover, setHover] = useState(null);
   const [toast, setToast] = useState(null);
   const [drag, setDrag] = useState(false);
@@ -149,6 +153,7 @@ export function App() {
       }
       v.setPlanes(loaded.channels.map((c) => c.mip), loaded.pdims[0], loaded.pdims[1]);
       v.setChannels(ch); setChansState(ch);
+      data.current.scale = scale; setKeys([]); setKeyPick(false);
       setInfo(inf); setActive({ id, si, t }); setZ(Math.floor(s.sizeZ / 2)); setMip(true);
       const m = s.sizeZ >= 8 && ok ? '3d' : '2d';
       if (m === '3d') v.presetView('34');
@@ -182,6 +187,22 @@ export function App() {
   };
   // back to the home (welcome) screen; opened files stay in the file menu so they can be opened again
   const clearView = () => { setActive(null); setInfo(null); setChansState([]); data.current.loaded = null; viewer.current.has2D = viewer.current.has3D = false; viewer.current.info = null; viewer.current.invalidate(); viewer.current.drawOverlay(); };
+  // Video through the time points: load each time point into the 3D view (channels and view stay as they are),
+  // then put back the time point that was open.
+  const timeVideo = {
+    load: async (tt) => {
+      const v = viewer.current, file = data.current.file, si = data.current.si; if (!file || file.demo) return;
+      const L = await loadSeries(file, si, tt, { detail, caps: v.ctx && v.ctx.caps, scale: data.current.scale || 1 });
+      v.setVolumes(L.channels.map((c) => c.vol), L.vdims, v.vphys);
+      if (mip || info.Z < 2) v.setPlanes(L.channels.map((c) => c.mip), L.pdims[0], L.pdims[1]);
+      else { const n = L.vdims[0] * L.vdims[1], zz = Math.min(L.vdims[2] - 1, Math.floor(z / L.factors.fz)); v.setPlanes(L.channels.map((c) => c.vol.subarray(zz * n, (zz + 1) * n)), L.vdims[0], L.vdims[1]); }
+    },
+    restore: async () => {
+      const v = viewer.current, L = data.current.loaded; if (!L) return;
+      v.setVolumes(L.channels.map((c) => c.vol), L.vdims, v.vphys);
+      await showPlane(z, mip);
+    },
+  };
   const goHome = () => { if (loading) return; setMenu(false); setDialog(null); clearView(); };
 
   // ------------------------------------------------------------------ planes
@@ -360,7 +381,9 @@ export function App() {
       {toast && <div class={'toast glass ' + toast.kind} onClick={() => setToast(null)}>{toast.msg}</div>}
       {dialog === 'tutorial' && <TutorialDialog onClose={() => setDialog(null)} />}
       {dialog === 'snap' && info && <SnapDialog viewer={viewer} info={info} mode={mode} onClose={() => setDialog(null)} say={say} />}
-      {dialog === 'video' && info && <VideoDialog viewer={viewer} info={info} mode={mode} mip={mip} showPlane={showPlane} showPlaneExact={showPlaneExact} z={z} onClose={() => setDialog(null)} say={say} />}
+      {dialog === 'video' && info && <VideoDialog viewer={viewer} info={info} mode={mode} mip={mip} showPlane={showPlane} showPlaneExact={showPlaneExact} z={z} onClose={() => setDialog(null)} say={say}
+        keys={keys} saved={videoSaved} timeVideo={timeVideo} onPickViews={() => { setDialog(null); setKeyPick(true); }} />}
+      {keyPick && info && <KeyBar viewer={viewer} mode={mode} keys={keys} setKeys={setKeys} onDone={() => { setKeyPick(false); setDialog('video'); }} />}
       <input ref={fileInput} type="file" multiple accept={ACCEPT} style={{ display: 'none' }} onChange={(e) => { addFiles(e.currentTarget.files); e.currentTarget.value = ''; }} />
     </div>
   );
@@ -582,63 +605,192 @@ function SnapDialog({ viewer, info, mode, onClose, say }) {
 }
 
 // ------------------------------------------------------------------ video
-function VideoDialog({ viewer, info, mode, mip, showPlane, showPlaneExact, z, onClose, say }) {
+function VideoDialog({ viewer, info, mode, mip, showPlane, showPlaneExact, z, onClose, say, keys, onPickViews, saved, timeVideo }) {
   const v = viewer.current;
   const can3d = mode === '3d', canZ = info.Z > 1;
-  const presets = [...(can3d ? VIDEO_PRESETS : []), ...(canZ && !can3d ? [{ id: 'zsweep', name: 'Walk through the planes', hint: 'Shows every plane of the stack in turn, from the first to the last and back.' }] : [])];
-  const [preset, setPreset] = useState(presets[0] ? presets[0].id : null);
-  const [dur, setDur] = useState(8);
-  const [fps, setFps] = useState(30);
-  const [res, setRes] = useState('1080');
-  const [legend, setLegend] = useState(true);
+  const presets = [...(can3d ? VIDEO_PRESETS : []), ...(canZ && !can3d ? [{ id: 'zsweep', name: 'Walk through the planes', hint: 'Shows every plane of the stack in turn, from the first to the last and back.' }] : []),
+    { id: 'still', name: 'No movement', hint: 'The view stays as it is now. Good with the channel styles below.' },
+    ...(can3d ? [{ id: 'keys', name: 'My own path', hint: 'Set a few views yourself; the video moves smoothly from one to the next.' }] : [])];
+  const orig = v.chans;
+  const init = saved.current && saved.current.file === info.name && saved.current.mode === mode ? saved.current.o : null;
+  const [o, setO] = useState(() => init || {
+    preset: presets[0].id, dur: 8, fps: 30, res: '1080', shape: '16:9', legend: true, title: '', output: 'video', turns: 1, dir: 1, loop: false,
+    style: 'all', stepDur: 2, back: false, time: false, stamp: true, sb: true,
+    order: orig.map((c, i) => ({ i, on: !!c.visible })),
+  });
+  const set = (p) => setO((x) => { const n = { ...x, ...p }; saved.current = { file: info.name, mode, o: n }; return n; });
   const [busy, setBusy] = useState(null);
   const cancel = useRef(false);
-  const RES = { '1080': [1920, 1080], '1440': [2560, 1440], '2160': [3840, 2160] };
-  if (!presets.length) return <Modal title="Record video" icon="video" onClose={onClose}><p class="mtext">Videos are made from the 3D view (turning the volume) or, for a Z-stack in 2D, by walking through the planes. Switch to 3D, or open a Z-stack.</p><div class="mbtns"><button class="btn primary" onClick={onClose}>OK</button></div></Modal>;
+  const periodic = ['turntable', 'tumble', 'rock', 'orbit'].includes(o.preset) || (o.preset === 'keys' && o.back);
+  const turnable = ['turntable', 'tumble', 'rock', 'orbit', 'zoomspin', 'reveal'].includes(o.preset);
+  const chosen = o.order.filter((x) => x.on).map((x) => x.i);
+  const steps = channelSteps(o.style, chosen);
+  const timed = o.style !== 'all' && o.style !== 'grid' && steps.length > 1;
+  const length = timed ? steps.length * o.stepDur : o.dur;
+  const gif = o.output === 'gif';
+  const fps = gif ? Math.min(o.fps, 20) : o.fps;
+  const short = gif ? Math.min(+o.res, 720) : +o.res;
+  const [W, H] = frameSize(o.shape, short);
+  const canTime = info.T > 1 && o.preset !== 'zsweep';
+  const useTime = canTime && o.time;
+  const keyCount = keys.length;
+  const move = (k, d) => { const a = [...o.order], j = k + d; if (j < 0 || j >= a.length) return; [a[k], a[j]] = [a[j], a[k]]; set({ order: a }); };
+  const nm = (i) => orig[i].name || `Channel ${i + 1}`;
+
+  if (!presets.length) return null;
   const run = async () => {
+    if (!chosen.length) { say('Pick at least one channel for the video.'); return; }
+    if (o.preset === 'keys' && keyCount < 2) { say('Set at least two views for your own path.'); return; }
     cancel.current = false;
-    const [W, H] = RES[res], frames = Math.round(dur * fps), base = v.cam.clone(), t0 = performance.now();
+    const frames = Math.max(1, Math.round(length * fps)), base = v.cam.clone(), t0 = performance.now();
+    const plain = o.style === 'all' && chosen.length === orig.filter((c) => c.visible).length && chosen.every((i) => orig[i].visible);
+    const k = Math.max(1, Math.min(W, H) / 900);
+    let out2 = null; const canvas = () => { if (!out2) { out2 = document.createElement('canvas'); out2.width = W; out2.height = H; } return out2; };
+    let tLoaded = -1;
     setBusy({ frac: 0, text: 'Starting' });
+    const draw = (cam, setIdx, w, h, legend, sb) => {
+      if (!plain || setIdx !== null) v.chans = chansWith(orig, setIdx === null ? chosen : setIdx);
+      try { return v.renderImage(w, h, { cam, scalebar: sb, legend, quality: 'balanced' }); } finally { v.chans = orig; }
+    };
+    const label = (cx, text, color, x, y, size, align = 'left') => {
+      cx.save(); cx.font = `600 ${Math.round(size)}px system-ui, -apple-system, Segoe UI, sans-serif`; cx.textAlign = align; cx.textBaseline = 'middle';
+      cx.shadowColor = 'rgba(0,0,0,0.85)'; cx.shadowBlur = 4 * k; cx.fillStyle = color; cx.fillText(text, x, y); cx.restore();
+    };
     try {
       const out = await recordVideo({
-        W, H, fps, frames, isCancelled: () => cancel.current,
+        W, H, fps, frames, output: gif ? 'gif' : o.output === 'png' ? 'png' : 'video', loop: true, stem: stem(info.name), isCancelled: () => cancel.current,
         frame: async (i) => {
-          const u = frames > 1 ? i / (frames - 1) : 0;
-          if (preset === 'zsweep') {
-            const pz = Math.round((u < 0.5 ? u * 2 : (1 - u) * 2) * (info.Z - 1));
-            await showPlaneExact(pz);
-            return v.renderImage(W, H, { scalebar: info.calibrated, legend, quality: 'balanced' });
+          const u = periodic && o.loop ? i / frames : frames > 1 ? i / (frames - 1) : 0;
+          const sb = o.preset === 'zsweep' ? info.calibrated : (!can3d && o.sb && info.calibrated);
+          if (o.preset === 'zsweep') await showPlaneExact(Math.round((u < 0.5 ? u * 2 : (1 - u) * 2) * (info.Z - 1)));
+          if (useTime) { const tp = Math.min(info.T - 1, Math.floor(i / frames * info.T)); if (tp !== tLoaded) { await timeVideo.load(tp); tLoaded = tp; } }
+          const cam = !can3d ? null : o.preset === 'keys' ? keyCamera(keys, u, base, o.back) : presetCamera(o.preset, base, u, { turns: o.turns, dir: o.dir });
+          let img;
+          if (o.style === 'grid' && chosen.length > 1) {
+            const L = gridLayout(chosen.length + 1, W, H), cv = canvas(), cx = cv.getContext('2d');
+            cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
+            const kk = Math.max(1, Math.min(L.tw, L.th) / 600);
+            [...chosen.map((c) => [c]), null].forEach((s, n) => {
+              const cell = L.cells[n]; cx.drawImage(draw(cam, s || chosen, L.tw, L.th, false, false), cell.x, cell.y);
+              const c0 = s && orig[s[0]];
+              label(cx, s ? nm(s[0]) : 'Merged', s ? (c0.lut ? '#ffffff' : c0.color) : '#ffffff', cell.x + 16 * kk, cell.y + 22 * kk, 20 * kk);
+            });
+            img = cv;
+          } else if (timed) {
+            const st = stepAt(i / fps, o.stepDur, steps.length);
+            const A = draw(cam, steps[st.a], W, H, o.legend, sb);
+            if (st.mix > 0) {
+              const cv = canvas(), cx = cv.getContext('2d');
+              cx.globalAlpha = 1; cx.drawImage(A, 0, 0);
+              cx.globalAlpha = st.mix; cx.drawImage(draw(cam, steps[st.b], W, H, o.legend, sb), 0, 0); cx.globalAlpha = 1;
+              img = cv;
+            } else img = A;
+          } else img = draw(cam, plain ? null : chosen, W, H, o.legend, sb);
+          if (o.title.trim() || useTime) {
+            const cv = canvas(), cx = cv.getContext('2d');
+            if (img !== cv) cx.drawImage(img, 0, 0);
+            if (o.title.trim()) label(cx, o.title.trim(), '#ffffff', W / 2, H - 34 * k, 26 * k, 'center');
+            if (useTime && o.stamp) label(cx, `Time point ${Math.min(info.T, Math.floor(i / frames * info.T) + 1)} / ${info.T}`, '#ffffff', W - 26 * k, 26 * k, 20 * k, 'right');
+            img = cv;
           }
-          return v.renderImage(W, H, { cam: presetCamera(preset, base, u), scalebar: false, legend, quality: 'balanced' });
+          return img;
         },
         onProgress: (f) => { const el = (performance.now() - t0) / 1000, left = f > 0.02 ? el / f - el : null; setBusy({ frac: f, text: `Frame ${Math.round(f * frames)} of ${frames}${left != null ? ` · about ${left > 90 ? `${Math.round(left / 60)} min` : `${Math.round(left)} s`} left` : ''}` }); },
       });
-      if (preset === 'zsweep') await showPlane(z, mip);
+      if (o.preset === 'zsweep') await showPlane(z, mip);
+      if (useTime) await timeVideo.restore();
       v.invalidate();
       if (!out) { setBusy(null); say('Recording cancelled.'); return; }
-      download(out.blob, `${stem(info.name)}_${preset}_${H}p.${out.ext}`);
-      say(`Saved ${out.ext.toUpperCase()} video, ${W} × ${H}, ${dur} s (${(out.blob.size / 2 ** 20).toFixed(1)} MB).`);
+      const what = o.style === 'all' ? '' : `_${o.style}`;
+      download(out.blob, `${stem(info.name)}_${o.preset}${what}_${Math.min(W, H)}p.${out.ext}`);
+      const kind = out.ext === 'zip' ? `${frames} PNG frames (ZIP)` : `${out.ext.toUpperCase()} ${out.ext === 'gif' ? 'animation' : 'video'}`;
+      say(`Saved ${kind}, ${W} × ${H}, ${+length.toFixed(1)} s (${(out.blob.size / 2 ** 20).toFixed(1)} MB).`);
       onClose();
-    } catch (e) { v.invalidate(); setBusy(null); say(`Could not make the video: ${e.message}`, 'error'); }
+    } catch (e) {
+      v.chans = orig; if (useTime) await timeVideo.restore().catch(() => {});
+      v.invalidate(); setBusy(null); say(`Could not make the video: ${e.message}`, 'error');
+    }
   };
   return (
     <Modal title="Record video" icon="video" onClose={() => { cancel.current = true; onClose(); }} wide>
+      <div class="vsec">Camera</div>
       <div class="presets">
         {presets.map((p) => (
-          <button key={p.id} class={'preset' + (preset === p.id ? ' on' : '')} onClick={() => setPreset(p.id)}>
+          <button key={p.id} class={'preset' + (o.preset === p.id ? ' on' : '')} onClick={() => set({ preset: p.id })}>
             <PresetIcon id={p.id} /><b>{p.name}</b><small>{p.hint}</small>
           </button>
         ))}
       </div>
-      <div class="vopts">
-        <Row label="Length" k="duration"><Slider value={dur} min={3} max={30} step={1} onChange={setDur} fmt={(x) => `${x} s`} /></Row>
-        <Row label="Frames per second" k="fps"><Seg small value={fps} onChange={setFps} options={[[24, '24'], [30, '30'], [60, '60']]} /></Row>
-        <Row label="Size" k="vres"><Seg small value={res} onChange={setRes} options={[['1080', '1080p'], ['1440', '1440p'], ['2160', '4K']]} /></Row>
-        <Row label="Channel names" k="legend"><Toggle on={legend} onChange={setLegend} /></Row>
+      {turnable && <div class="vopts">
+        <Row label={o.preset === 'rock' ? 'Swings' : 'Turns'} k="turns"><Seg small value={o.turns} onChange={(x) => set({ turns: x })} options={[[0.5, '½'], [1, '1'], [2, '2'], [3, '3']]} /></Row>
+        <Row label="Direction" k="vdir"><Seg small value={o.dir} onChange={(x) => set({ dir: x })} options={[[1, '↻'], [-1, '↺']]} /></Row>
+      </div>}
+      {o.preset === 'keys' && <div class="keys">
+        <div class="keyrow">{keys.length ? keys.map((kf, n) => <div class="keyth" key={n}><img src={kf.thumb} alt="" /><span>{n + 1}</span></div>) : <span class="note">No views yet.</span>}</div>
+        <div class="vopts">
+          <div class="row"><div class="rowc"><button class="btn ghost" onClick={onPickViews}><Icon n="video" size={15} /> {keys.length ? 'Change views' : 'Set views'}</button></div></div>
+          <Row label="Back to the first view" k="vback"><Toggle on={o.back} onChange={(x) => set({ back: x })} /></Row>
+        </div>
+      </div>}
+      <div class="vsec">Channels</div>
+      <div class="presets small">
+        {CHANNEL_STYLES.map((p) => (
+          <button key={p.id} class={'preset' + (o.style === p.id ? ' on' : '')} onClick={() => set({ style: p.id })}><b>{p.name}</b><small>{p.hint}</small></button>
+        ))}
       </div>
+      <div class="corder">
+        {o.order.map((x, n) => (
+          <div class="crow" key={x.i}>
+            <button class={'tick' + (x.on ? ' on' : '')} role="checkbox" aria-checked={x.on} onClick={() => set({ order: o.order.map((y) => (y.i === x.i ? { ...y, on: !y.on } : y)) })} />
+            <span class="cdot" style={{ background: orig[x.i].lut ? '#fff' : orig[x.i].color }} />
+            <span class="cname">{nm(x.i)}</span>
+            <button class="ib sm" title="Earlier" disabled={n === 0} onClick={() => move(n, -1)}>▲</button>
+            <button class="ib sm" title="Later" disabled={n === o.order.length - 1} onClick={() => move(n, 1)}>▼</button>
+          </div>
+        ))}
+      </div>
+      <div class="vopts">
+        {timed ? <Row label="Time per step" k="steptime"><Slider value={o.stepDur} min={1} max={8} step={0.5} onChange={(x) => set({ stepDur: x })} fmt={(x) => `${x} s`} /></Row>
+          : <Row label="Length" k="duration"><Slider value={o.dur} min={3} max={30} step={1} onChange={(x) => set({ dur: x })} fmt={(x) => `${x} s`} /></Row>}
+        <Row label="Channel names" k="legend"><Toggle on={o.legend} onChange={(x) => set({ legend: x })} /></Row>
+        <Row label="Title" k="vtitle"><input class="txt" type="text" maxLength={80} placeholder="Optional" value={o.title} onInput={(e) => set({ title: e.currentTarget.value })} /></Row>
+        {!can3d && o.preset !== 'zsweep' && info.calibrated && <Row label="Scale bar" k="scalebar"><Toggle on={o.sb} onChange={(x) => set({ sb: x })} /></Row>}
+        {canTime && <Row label="Play through time" k="timelapse"><Toggle on={o.time} onChange={(x) => set({ time: x })} /></Row>}
+        {useTime && <Row label="Time stamp" k="tstamp"><Toggle on={o.stamp} onChange={(x) => set({ stamp: x })} /></Row>}
+      </div>
+      <div class="vsec">Output</div>
+      <div class="vopts">
+        <Row label="Save as" k="vformat"><Seg small value={o.output} onChange={(x) => set(x === 'gif' ? { output: x, loop: true, fps: Math.min(o.fps, 15), res: '480' } : { output: x, res: +o.res < 1080 ? '1080' : o.res, fps: o.fps < 24 ? 30 : o.fps })} options={[['video', 'Video'], ['gif', 'GIF'], ['png', 'PNG frames']]} /></Row>
+        <Row label="Shape" k="vshape"><Seg small value={o.shape} onChange={(x) => set({ shape: x })} options={SHAPES} /></Row>
+        <Row label="Size" k="vres"><Seg small value={o.res} onChange={(x) => set({ res: x })} options={gif ? [['360', '360p'], ['480', '480p'], ['720', '720p']] : [['1080', '1080p'], ['1440', '1440p'], ['2160', '4K']]} /></Row>
+        <Row label="Frames per second" k="fps"><Seg small value={o.fps} onChange={(x) => set({ fps: x })} options={gif ? [[10, '10'], [15, '15'], [20, '20']] : [[24, '24'], [30, '30'], [60, '60']]} /></Row>
+        {periodic && <Row label="Seamless loop" k="vloop"><Toggle on={o.loop} onChange={(x) => set({ loop: x })} /></Row>}
+      </div>
+      <div class="note num">{W} × {H} pixels · {+length.toFixed(1)} s · {Math.max(1, Math.round(length * fps))} frames</div>
       {busy ? <Progress frac={busy.frac} text={busy.text} onCancel={() => { cancel.current = true; }} />
         : <div class="mbtns"><span class="note">The video starts from the view you have now.</span><button class="btn ghost" onClick={onClose}>Cancel</button><button class="btn primary" onClick={run}><Icon n="play" size={15} /> Record</button></div>}
     </Modal>
+  );
+}
+
+// Small bar shown while the user sets the views for the video's own camera path
+function KeyBar({ viewer, mode, keys, setKeys, onDone }) {
+  const add = async () => {
+    const v = viewer.current, cam = v.cam.clone();
+    const cv = v.renderImage(192, 108, { cam, scalebar: false, legend: false, quality: 'fast' });
+    const blob = cv.convertToBlob ? await cv.convertToBlob({ type: 'image/jpeg', quality: 0.8 }) : await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.8));
+    setKeys((k) => [...k, { q: [...cam.q], dist: cam.dist, pan: [...cam.pan], thumb: URL.createObjectURL(blob) }]);
+  };
+  return (
+    <div class="keybar glass">
+      <span class="note">{mode === '3d' ? 'Turn, zoom and move the 3D view, then press Add view. Add two or more.' : 'Switch to 3D to set views.'}</span>
+      <div class="keybtns">
+        <button class="btn primary" disabled={mode !== '3d'} onClick={add}>Add view ({keys.length})</button>
+        <button class="btn ghost" disabled={!keys.length} onClick={() => setKeys((k) => k.slice(0, -1))}>Undo</button>
+        <button class="btn ghost" disabled={!keys.length} onClick={() => setKeys([])}>Clear</button>
+        <button class="btn ghost" onClick={onDone}>Done</button>
+      </div>
+    </div>
   );
 }
 
@@ -651,6 +803,8 @@ function PresetIcon({ id }) {
     zoomspin: <><circle cx="21" cy="21" r="9" /><path d="M28 28l8 8M17 21h8M21 17v8" /></>,
     reveal: <><path d="M10 32h28M14 26h20M18 20h12" /><path d="M24 8v6M21 11l3 3 3-3" /></>,
     zsweep: <><path d="M10 14l14-6 14 6-14 6zM10 22l14 6 14-6M10 30l14 6 14-6" /></>,
+    still: <><rect x="12" y="14" width="24" height="20" rx="3" /><path d="M18 24h12" /></>,
+    keys: <><path d="M10 34c6-14 10-18 14-12s8 2 14-12" /><circle cx="10" cy="34" r="2.5" /><circle cx="24" cy="22" r="2.5" /><circle cx="38" cy="10" r="2.5" /></>,
   };
   return <svg class="picon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{paths[id]}</svg>;
 }

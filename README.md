@@ -32,7 +32,7 @@ Not sure what a setting does? Rest your mouse on the **?** next to it. Press **H
 - **Channels:** hide or show each one, pick any color, and set the contrast with a histogram you can drag, or let **Auto** choose.
 - **Measure:** show a scale bar in micrometers, and measure any distance with the ruler.
 - **Save pictures** as PNG, JPEG, TIFF or BMP, at screen size or up to 8K for posters and papers.
-- **Make videos in one click:** pick a camera move (turntable, tumble, rock, orbit, zoom) and PixxCell films and saves it at up to 4K.
+- **Make videos in one click:** pick a camera move (turntable, tumble, rock, orbit, zoom, or your own path through views you choose), show the channels together, one by one, building up or side by side, and save it as MP4, GIF or PNG frames, wide, square or phone shaped, at up to 4K.
 
 | 2D view | Slices | Save a picture | Make a video |
 |---|---|---|---|
@@ -74,6 +74,6 @@ node build-manual.mjs   # makes dist/manual.html
 
 ## Credits
 
-Designed by **Tirtha Das Banerjee** ([tirthadasbanerjee.com](https://tirthadasbanerjee.com)). The microscope file readers are shared with D-CIPHER. Built with Preact, esbuild, fflate, fzstd, mp4-muxer and webm-muxer. Voice in the video tutorial made with Kokoro.
+Designed by **Tirtha Das Banerjee** ([tirthadasbanerjee.com](https://tirthadasbanerjee.com)). The microscope file readers are shared with D-CIPHER. Built with Preact, esbuild, fflate, fzstd, mp4-muxer, webm-muxer, gifenc, jpegxr, OpenJPEG and CharLS (Cornerstone codecs) and jpeg-lossless-decoder-js. Voice in the video tutorial made with Kokoro.
 
 License: GPL-3.0-or-later.

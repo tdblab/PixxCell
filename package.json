@@ -15,6 +15,7 @@
     "esbuild": "^0.28.2",
     "fflate": "^0.8.3",
     "fzstd": "^0.1.1",
+    "gifenc": "^1.0.3",
     "jpeg-lossless-decoder-js": "^2.1.2",
     "jpegxr": "^0.3.0",
     "mp4-muxer": "^5.2.2",

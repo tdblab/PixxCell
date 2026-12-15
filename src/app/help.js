@@ -103,6 +103,16 @@ export const TIPS = {
   vres: 'Video size. 1080p (Full HD) plays everywhere; 4K is sharper but larger and slower to make.',
   fps: 'Frames per second. 30 is smooth; 60 is smoother but takes twice as long to make.',
   duration: 'Length of the video in seconds.',
+  turns: 'How many full turns (or swings, for Rock) the camera makes during the video. More turns make it move faster.',
+  vdir: 'Which way the camera turns: clockwise or counterclockwise.',
+  vback: 'Ends the path by moving back to the first view, so the video can play in a loop.',
+  steptime: 'How long each step is shown, for example each channel alone. The change to the next step is a short fade. The video length is the number of steps times this.',
+  vtitle: 'Text written at the bottom of every frame, for example the sample name or the genes.',
+  timelapse: 'Goes through the time points of the file from first to last during the video. Each time point is read from the file, so this takes longer.',
+  tstamp: 'Writes the time point (for example 3 / 20) in the top right corner.',
+  vformat: 'Video: an MP4 (or WebM) file that plays everywhere. GIF: an animation that plays in slides and chats; smaller frames and fewer colors. PNG frames: every frame as a picture in one ZIP file, for video editing programs.',
+  vshape: 'Wide 16:9 for screens and slides, Square or Phone 9:16 for social media and phones, 4:3 for older projectors.',
+  vloop: 'Leaves out the last frame, which would be the same as the first, so the video plays in a smooth endless loop.',
 };
 
 // Manual: sections of paragraphs, lists, tips and illustrations
@@ -191,7 +201,10 @@ export const MANUAL = [
     { p: 'Sizes go from the screen size up to **8K** (7680 pixels wide) for posters. In 2D, **Original pixels** saves every pixel of the image, one to one. You can add the scale bar and the channel names.' },
   ] },
   { id: 'video', title: 'Making a video', blocks: [
-    { p: 'Click the **video camera** (or press V). Pick a movement, for example a 360° turntable, a gentle rock, a tilted orbit, a zoom, or (in 2D) a walk through the planes. Choose the length, frames per second and size (1080p, 1440p or 4K), and click **Record**.' },
+    { p: 'Click the **video camera** (or press V). The video window has three parts: **Camera**, **Channels** and **Output**. Every choice in one part works with every choice in the others.' },
+    { p: '**Camera.** Pick a movement, for example a 360° turntable, a gentle rock, a tilted orbit, a zoom, or (in 2D) a walk through the planes. For turning movements you can set the number of turns and the direction. **No movement** keeps the view still. **My own path** moves smoothly through views you choose: click **Set views**, turn and zoom the 3D view, press **Add view** for each view you want (two or more), then press **Done**.' },
+    { p: '**Channels.** Choose how the channels appear: all together, one by one and then merged, building up one channel at a time, merged first and then one by one, or side by side in panels next to the merge. Tick the channels to include and use the arrows to change their order. For the step styles, **Time per step** sets how long each step is shown (2 seconds by default), with a short fade between steps. You can also show the channel names, add a title, and, for files with several time points, play through time with a time stamp.' },
+    { p: '**Output.** Save as a video (MP4 or WebM), an animated GIF for slides and chats, or every frame as PNG pictures in one ZIP file for video editors. Choose the shape (wide, square, phone or 4:3), the size and the frames per second, and click **Record**. Your settings are kept while the file is open.' },
     { p: 'PixxCell draws every frame at full quality itself, rather than filming the screen, so no frames are lost even on a slow computer. The video is saved as MP4 when the browser can make it (Chrome, Edge, Safari), otherwise as WebM, which plays in browsers and in VLC.' },
   ] },
   { id: 'keys', title: 'Keyboard and touch shortcuts', blocks: [
