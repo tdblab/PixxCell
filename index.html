@@ -203,7 +203,7 @@ h1 { font-size: 46px; letter-spacing: -0.5px; margin: 18px 0 4px; font-weight: 7
 
 /* modals */
 .modalwrap { position: fixed; inset: 0; background: rgba(3, 4, 6, 0.55); display: grid; place-items: center; z-index: 60; padding: 20px; }
-.modal { width: min(500px, 100%); padding: 16px 18px 18px; }
+.modal { width: min(500px, 100%); padding: 16px 18px 18px; max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .modal.wide { width: min(780px, 100%); }
 .mhead { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 650; margin-bottom: 8px; color: var(--cyan); }
 .mhead span { color: var(--text); flex: 1; }
