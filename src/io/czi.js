@@ -1,7 +1,8 @@
-// Zeiss CZI reader (ZISRAW). Supports uncompressed, Zstd0/Zstd1 (incl. hi-lo packing), LZW-free.
-// Mosaics are stitched at pyramid level 0. JPEG-XR compressed files are reported clearly.
+// Zeiss CZI reader (ZISRAW). Supports uncompressed, Zstd0/Zstd1 (incl. hi-lo packing), JPEG-XR, JPEG and LZW.
+// Mosaics are stitched at pyramid level 0.
 import { u64, latin1 } from './source.js';
-import { zstd } from './codecs.js';
+import { zstd, lzw } from './codecs.js';
+import { decodeJPEGXR, decodeWithBrowser } from './wasmcodecs.js';
 import { parseXML, find, findAll, child, children, textOf, num } from './xml.js';
 import { emptySeries, fromBytes, arrayFor } from './model.js';
 
@@ -68,10 +69,6 @@ export async function openCZI(src) {
   // level-0 entries only
   const lvl0 = entries.filter((e) => e.pyramid === 0 && (!e.dims.X || e.dims.X.size === e.dims.X.stored));
   if (!lvl0.length) throw new Error('CZI contains no full-resolution image data');
-  if (lvl0.some((e) => e.compression === 4 || e.compression === 1)) {
-    const kind = lvl0.find((e) => e.compression === 4) ? 'JPEG-XR' : 'JPEG';
-    throw new Error(`This CZI uses ${kind} compression, which browsers cannot decode. In ZEN, export as OME-TIFF or "CZI (uncompressed / Zstd)", or convert with Fiji (Bio-Formats) to OME-TIFF.`);
-  }
   const range = (k) => {
     let lo = Infinity, hi = -Infinity;
     for (const e of lvl0) { const d = e.dims[k]; if (!d) continue; lo = Math.min(lo, d.start); hi = Math.max(hi, d.start + d.size); }
@@ -162,6 +159,17 @@ export async function openCZI(src) {
         out = un;
       }
       data = out;
+    } else if (e.compression === 4) {                        // JPEG-XR (ZEN's default "compressed" setting)
+      const r = await decodeJPEGXR(data, true);
+      data = new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength);
+    } else if (e.compression === 1) {                        // JPEG (8-bit gray or BGR)
+      const comps = PIXEL[e.pixelType]?.[1] || 1;
+      const r = await decodeWithBrowser(data, 'image/jpeg');
+      const n = r.width * r.height, out = new Uint8Array(n * comps);
+      for (let i = 0; i < n; i++) for (let k = 0; k < comps; k++) out[i * comps + k] = r.rgba[i * 4 + (comps >= 3 && k < 3 ? 2 - k : 0)];
+      data = out;
+    } else if (e.compression === 2) {                        // LZW
+      data = lzw(data, (e.dims.X?.stored || 0) * (e.dims.Y?.stored || 0) * 8);
     } else if (e.compression !== 0) {
       throw new Error(`CZI compression mode ${e.compression} is not supported`);
     }

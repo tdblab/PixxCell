@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'preact/hooks';
 import { Viewer, fmtUm } from '../render/viewer.js';
 import { openFile, loadSeries, loadPlane, cancelLoads, defaultChannels, autoLevels, dataMax, hexToRgb, toRaw, fromRaw, makeDemo, histOf } from './data.js';
-import { ACCEPT, SUPPORTED } from '../io/index.js';
+import { ACCEPT, SUPPORTED } from '../io/formats.js';
+import { groupFiles } from './group.js';
 import { encodeBMP, encodeTIFF, canvasToBlob, download } from '../export/encode.js';
 import { recordVideo, VIDEO_PRESETS, presetCamera } from '../export/video.js';
 import { Icon, Logo, Q, Row, Seg, Toggle, Slider, Range2, Histogram, ColorPicker, Progress } from './ui.jsx';
@@ -21,7 +22,7 @@ const ACCEPT_EXT = SUPPORTED.flatMap((x) => x.ext);
 async function filesFromEntries(entries) {
   const out = [];
   const walk = async (en) => {
-    if (en.isFile) { try { out.push(await new Promise((res, rej) => en.file(res, rej))); } catch { out.blocked = true; } return; }
+    if (en.isFile) { try { const f = await new Promise((res, rej) => en.file(res, rej)); f._path = en.fullPath; out.push(f); } catch { out.blocked = true; } return; }
     if (!en.isDirectory) return;
     const rd = en.createReader();
     for (;;) {
@@ -99,28 +100,21 @@ export function App() {
   const setTool = (t) => { setToolState(t); viewer.current.setTool(t); };
 
   // ------------------------------------------------------------------ files
-  const addFiles = async (list) => {
+  const addFiles = async (list, fromFolder = false) => {
     const arr = [...list];
     if (!arr.length) return;
-    // an .nd file lists its images in separate files (<name>_w1DAPI.STK ...): keep those with it
-    const extras = new Map(), owned = new Set();
-    for (const nd of arr.filter((f) => /\.nd$/i.test(f.name))) {
-      const stem = nd.name.replace(/\.nd$/i, '').toLowerCase() + '_';
-      const mine = arr.filter((f) => f !== nd && !owned.has(f) && f.name.toLowerCase().startsWith(stem) && /\.(stk|tif|tiff)$/i.test(f.name));
-      mine.forEach((f) => owned.add(f));
-      extras.set(nd, mine);
-    }
+    // datasets made of several files (an .nd file and its .STK images, an OME-Zarr folder ...) open as one
+    const groups = groupFiles(arr, fromFolder ? ACCEPT_EXT : null);
     let first = null;
-    for (const f of arr) {
-      if (owned.has(f)) continue;
+    for (const g of groups) {
       try {
-        setLoading({ frac: 0, text: `Opening ${f.name}` });
-        const entry = await openFile(f, extras.get(f) || []);
+        setLoading({ frac: 0, text: `Opening ${g.name}` });
+        const entry = await openFile(g.main, g.extras, { name: g.name, paths: g.paths });
         if (entry.warning) say(entry.warning);
         data.current.files.set(entry.id, entry);
         setFiles((fs) => [...fs, { id: entry.id, name: entry.name, size: entry.size, format: entry.format, series: entry.series }]);
         if (!first) first = entry;
-      } catch (e) { say(`${f.name}: ${e.message}`, 'error'); }
+      } catch (e) { say(`${g.name}: ${e.message}`, 'error'); }
     }
     setLoading(null);
     if (first) activate(first.id, 0, 0);
@@ -289,8 +283,8 @@ export function App() {
       const entries = [...(dt.items || [])].map((it) => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null)).filter(Boolean);
       if (!entries.some((en) => en.isDirectory)) { if (dt.files?.length) addFilesRef.current(dt.files); return; }
       filesFromEntries(entries).then((list) => {
-        const ok = list.filter((f) => ACCEPT_EXT.some((x) => f.name.toLowerCase().endsWith(x)));
-        if (ok.length) addFilesRef.current(ok);
+        const ok = groupFiles(list, ACCEPT_EXT);
+        if (ok.length) addFilesRef.current(list, true);
         else if (list.blocked) say('The browser did not let PixxCell look inside that folder. This happens when PixxCell is opened as a file on your computer instead of from the website. Open the folder and select the files instead (for an .nd file, select it together with its .STK files).', 'error');
         else say('No microscope image files were found in that folder.', 'error');
       });

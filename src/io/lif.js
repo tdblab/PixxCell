@@ -11,6 +11,7 @@ export async function openLIF(src) {
   if (h.getUint8(8) !== 0x2a) throw new Error('Corrupt LIF header');
   const nChars = h.getUint32(9, true);
   const xml = utf16le(await src.bytes(13, nChars * 2));
+  if (xml === 'LMS_Object_File') return openLOF(src, 13 + nChars * 2);
   let pos = 13 + nChars * 2;
   // memory blocks
   const blocks = new Map();
@@ -53,7 +54,10 @@ export async function openLIF(src) {
     else if (kids) walk(kids, '');
   }
   if (!series.length) throw new Error('No images found in this LIF file');
+  return lifReader(src, series);
+}
 
+async function lifReader(src, series) {
   const readPlane = async (si, c, z, t, m = 0) => {
     const s = series[si];
     const L = s._layout;
@@ -141,4 +145,46 @@ function buildSeries(img, name, blockId, blocks) {
     zInc: D[3]?.inc || 0, tInc: D[4]?.inc || 0, mInc: D[10]?.inc || 0,
   };
   return s;
+}
+
+// Leica LOF (one image per file, used by LAS X "XLEF" experiments): a version block, the pixel memory block,
+// then the same XML description as in LIF files.
+async function openLOF(src, pos) {
+  const v = await src.view(pos, 10);
+  if (v.getUint8(0) !== 0x2a || v.getUint8(5) !== 0x2a) throw new Error('Corrupt Leica LOF file');
+  pos += 10;
+  const m = await src.view(pos, 9);
+  if (m.getUint8(0) !== 0x2a) throw new Error('Corrupt Leica LOF memory block');
+  const memSize = u64(m, 1);
+  const block = { off: pos + 9, size: memSize };
+  pos += 9 + memSize;
+  const x = await src.view(pos, 13);
+  if (x.getUint32(0, true) !== 0x70 || x.getUint8(8) !== 0x2a) throw new Error('Corrupt Leica LOF description');
+  const xml = utf16le(await src.bytes(pos + 13, x.getUint32(9, true) * 2));
+  const doc = parseXML(xml);
+  const img = findAll(doc, 'Image')[0];
+  if (!img) throw new Error('No image found in this LOF file');
+  const el = findAll(doc, 'Element')[0];
+  const blocks = new Map([['lof', block]]);
+  const s = buildSeries(img, el?.attrs.Name || src.name.replace(/\.lof$/i, ''), 'lof', blocks);
+  if (!s) throw new Error('This LOF file has no channels');
+  const reader = await lifReader(src, [s]);
+  reader.format = 'Leica LOF';
+  return reader;
+}
+
+// XLEF / XLIF / XLCF: LAS X experiment files that point to .lof files in the folders next to them.
+export async function openXLEF(src) {
+  const lofs = (src.companions || []).filter((c) => /\.lof$/i.test(c.name))
+    .sort((a, b) => (a.path || a.name).localeCompare(b.path || b.name, undefined, { numeric: true }));
+  if (!lofs.length) throw new Error('This LAS X experiment file only lists its images. Drop the whole experiment folder (with the .lof files) instead.');
+  const series = [], parts = [];
+  for (const f of lofs) {
+    try {
+      const r = await openLIF(f);
+      for (let i = 0; i < r.series.length; i++) { series.push(r.series[i]); parts.push([r, i]); }
+    } catch { /* not readable: skip */ }
+  }
+  if (!series.length) throw new Error('None of the .lof files in this experiment could be read');
+  return { format: 'Leica XLEF', series, readPlane: (si, c, z, t) => parts[si][0].readPlane(parts[si][1], c, z, t) };
 }

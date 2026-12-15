@@ -1,6 +1,7 @@
 // TIFF family reader: OME-TIFF, ImageJ hyperstacks, BigTIFF, Zeiss LSM, QPTIFF, plain multipage TIFF.
 import { u64, latin1 } from './source.js';
 import { inflate, lzw, packbits, zstd, undoPredictor2, undoPredictor3 } from './codecs.js';
+import { decodeJPEGFamily, decodeJPEG2000, decodeJPEGXR, decodeWithBrowser, jpegKind } from './wasmcodecs.js';
 import { parseXML, find, findAll, child, children, num } from './xml.js';
 import { arrayFor, emptySeries } from './model.js';
 
@@ -112,6 +113,37 @@ async function decodeJPEG(raw, info, w, h) {
   return out;
 }
 
+// Shared JPEG tables (tag 347) joined in front of a tile, as decoders expect a complete stream.
+function withTables(raw, info) {
+  const t = info.jpegTables;
+  if (!t || t.length <= 4) return raw;
+  const tb = t instanceof Uint8Array ? t : Uint8Array.from(t);
+  const bytes = new Uint8Array(tb.length - 2 + raw.length - 2);
+  bytes.set(tb.subarray(0, tb.length - 2)); bytes.set(raw.subarray(2), tb.length - 2);
+  return bytes;
+}
+
+async function browserDecoded(raw, type, info, w, h) {
+  const r = await decodeWithBrowser(raw, type);
+  const n = r.width * r.height, ch = Math.min(info.planar === 2 ? 1 : info.spp, 4);
+  const data = new Uint8Array(n * ch);
+  for (let i = 0; i < n; i++) for (let k = 0; k < ch; k++) data[i * ch + k] = r.rgba[i * 4 + k];
+  return { width: r.width, height: r.height, channels: ch, bits: 8, data };
+}
+
+// A decoded block (any codec) as this page's sample type, w x h pixels with spp samples each.
+function fitDecoded(r, info, w, h) {
+  if (!r) throw new Error('Could not decode this image block');
+  const spp = info.planar === 2 ? 1 : info.spp;
+  const out = arrayFor(dtypeOf(info.bits, info.fmt), w * h * spp);
+  const ch = r.channels, cw = Math.min(w, r.width), chh = Math.min(h, r.height), kk = Math.min(spp, ch);
+  for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) {
+    const si = (y * r.width + x) * ch, oi = (y * w + x) * spp;
+    for (let k = 0; k < kk; k++) out[oi + k] = r.data[si + k];
+  }
+  return out;
+}
+
 async function decodeChunk(src, offset, count, info, le, w, h) {
   const raw = await src.bytes(offset, count);
   const bps = Math.ceil(info.bits / 8);
@@ -124,7 +156,15 @@ async function decodeChunk(src, offset, count, info, le, w, h) {
     case 8: case 32946: data = inflate(raw); break;
     case 32773: data = packbits(raw, expected); break;
     case 50000: case 34926: data = zstd(raw); break;
-    case 6: case 7: return decodeJPEG(raw, info, w, h);
+    case 6: case 7: {
+      if (info.bits === 8 && jpegKind(withTables(raw, info)) === 'jpeg') return decodeJPEG(raw, info, w, h);
+      return fitDecoded(await decodeJPEGFamily(withTables(raw, info)), info, w, h);   // lossless / JPEG-LS / 12-16 bit
+    }
+    case 33003: case 33004: case 33005: case 34712: return fitDecoded(await decodeJPEG2000(raw), info, w, h);
+    case 22610: case 34934: return fitDecoded(await decodeJPEGXR(raw), info, w, h);
+    case 34892: return fitDecoded(await decodeJPEGFamily(withTables(raw, info)) || await browserDecoded(raw, 'image/jpeg', info, w, h), info, w, h);
+    case 50001: case 34927: return fitDecoded(await browserDecoded(raw, 'image/webp', info, w, h), info, w, h);
+    case 34933: return fitDecoded(await browserDecoded(raw, 'image/png', info, w, h), info, w, h);
     default: throw new Error(`TIFF compression ${info.compression} is not supported in the browser. Re-save as uncompressed, LZW, Deflate or Zstd TIFF.`);
   }
   if (info.predictor === 3) data = undoPredictor3(new Uint8Array(data), w, h, spp, bps);
@@ -204,7 +244,7 @@ function parseImageJ(desc) {
 
 const UNIT_UM = { m: 1e6, mm: 1e3, cm: 1e4, '\u00b5m': 1, '\u03bcm': 1, um: 1, micron: 1, microns: 1, nm: 1e-3, pm: 1e-6, '\u00c5': 1e-4 };
 
-function omeSeries(xmlStr) {
+export function omeSeries(xmlStr) {
   const doc = parseXML(xmlStr);
   const ome = find(doc, 'OME');
   if (!ome) return null;
@@ -483,6 +523,18 @@ export async function openTiff(src) {
   }
   s.metaSource = isQP ? 'QPTIFF' : 'TIFF tags';
   if (isQP) reader.format = 'QPTIFF';
+  else {
+    // whole-slide scanner files are TIFF inside; name them, and read Aperio's pixel size from its description
+    const d = typeof desc === 'string' ? desc : '';
+    if (d.startsWith('Aperio')) {
+      reader.format = 'Aperio SVS';
+      const mpp = /MPP\s*=\s*([\d.]+)/.exec(d);
+      if (mpp && !s.physical.x && +mpp[1] > 0) s.physical = { x: +mpp[1] * scale, y: +mpp[1] * scale, z: null };
+    } else if (ifds[0].tags[65420]) reader.format = 'Hamamatsu NDPI';
+    else if (d.includes('leica-microsystems.com/scn')) reader.format = 'Leica SCN';
+    else if (d.includes('DPUfsImport')) reader.format = 'Philips TIFF';
+    else if (lname.endsWith('.bif')) reader.format = 'Ventana BIF';
+  }
   reader.series = [s];
   reader.planeCandidates = full.length;
   reader.readPlane = async (si, c, z, t) => {

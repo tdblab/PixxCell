@@ -41,10 +41,12 @@ export function cancelLoads() {
 }
 
 // extras: files that belong to this one (for example the .STK images listed in an .nd file)
-export async function openFile(file, extras = []) {
+// opts.name: what to call it (a folder dataset is named after its folder); opts.paths: where the files sit in a
+// dropped folder, so readers can find files by their place (OME-Zarr chunks, Olympus .ets files ...)
+export async function openFile(file, extras = [], opts = {}) {
   const id = 'f' + (++seq);
-  const r = await call('open', { id, file, extras });
-  return { id, name: file.name, size: file.size + extras.reduce((a, f) => a + f.size, 0), format: r.format, series: r.series, warning: r.warning || '' };
+  const r = await call('open', { id, file, extras, paths: opts.paths || null });
+  return { id, name: opts.name || file.name, size: file.size + extras.reduce((a, f) => a + f.size, 0), format: r.format, series: r.series, warning: r.warning || '' };
 }
 
 // Volume budget (voxels per channel) by detail level, adjusted for memory and graphics card

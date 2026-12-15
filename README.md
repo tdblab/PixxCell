@@ -48,7 +48,7 @@ A file with any other name, such as `image_0042.tif`, opens normally too. Its ch
 
 ## Files PixxCell can open
 
-OME-TIFF, TIFF, BigTIFF and ImageJ TIFF; Zeiss CZI and LSM; Nikon ND2; Leica LIF; Olympus OIR; Imaris IMS; MetaMorph ND and STK (for example LiveSR or VisiView spinning disk); Abberior OBF (STEDYCON, Imspector); Akoya QPTIFF; DeltaVision; MRC; and ordinary pictures (PNG, JPEG, BMP, WebP). For anything else (for example Olympus VSI or OIB, or Zeiss ZVI), open the file in Fiji and save it as OME-TIFF.
+Microscopes: OME-TIFF, TIFF, BigTIFF and ImageJ TIFF; Zeiss CZI (including JPEG-XR) and LSM; Nikon ND2; Leica LIF, LOF and XLEF; Olympus OIR, OIB and OIF; Imaris IMS; MetaMorph ND and STK (for example LiveSR or VisiView spinning disk); Abberior OBF (STEDYCON, Imspector); DeltaVision; ICS/IDS; Bio-Rad PIC. Slide scanners: Aperio SVS, Hamamatsu NDPI, Leica SCN, Ventana BIF, Olympus VSI, Akoya QPTIFF. Large datasets: OME-Zarr, N5, BigDataViewer (XML + HDF5), KLB. Other: DICOM (including whole-slide), NIfTI/Analyze, NRRD, MRC and EM maps, Gatan DM3/DM4, Amira/Avizo, FITS, Vaa3D, OME-XML, and ordinary pictures (PNG, JPEG, BMP, WebP, GIF, PGM/PPM). For the few formats not covered yet (for example Zeiss ZVI or 3DHistech MRXS), open the file in Fiji and save it as OME-TIFF.
 
 ## Works everywhere
 

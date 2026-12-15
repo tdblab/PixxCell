@@ -4,7 +4,10 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 const prod = !process.argv.includes('--dev');
 mkdirSync('dist', { recursive: true });
-const worker = await esbuild.build({ entryPoints: ['src/worker/loader.js'], bundle: true, format: 'iife', write: false, minify: prod, target: ['es2020', 'safari15'] });
+// The image codecs (JPEG-XR, JPEG 2000, JPEG-LS) are WebAssembly, embedded in the worker so the page works offline.
+// Their Node-only code paths (fs, path) never run in the browser.
+const worker = await esbuild.build({ entryPoints: ['src/worker/loader.js'], bundle: true, format: 'iife', write: false, minify: prod, target: ['es2020', 'safari15'],
+  loader: { '.wasm': 'binary' }, external: ['fs', 'path', 'crypto', 'url', 'module', 'worker_threads', 'node:fs'] });
 const app = await esbuild.build({
   entryPoints: ['src/app/main.jsx'], bundle: true, format: 'iife', write: false, minify: prod, target: ['es2020', 'safari15'],
   jsx: 'automatic', jsxImportSource: 'preact',

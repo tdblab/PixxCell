@@ -153,8 +153,10 @@ self.onmessage = async (e) => {
     let r;
     if (m.type === 'open') {
       const src = new BlobSource(m.file, m.file.name);
-      // files that belong to this one (an .nd file's .STK images)
-      src.companions = (m.extras || []).map((f) => new BlobSource(f, f.name));
+      // files that belong to this one (an .nd file's .STK images, the chunks of an OME-Zarr folder ...), with
+      // their place in the dropped folder when known
+      src.path = m.paths?.main || m.file.name;
+      src.companions = (m.extras || []).map((f, i) => { const c = new BlobSource(f, f.name); c.path = m.paths?.extras?.[i] || f.name; return c; });
       const reader = await openImage(src);
       files.set(m.id, { reader, src });
       const miss = reader.missing && reader.missing.length;
