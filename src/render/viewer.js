@@ -369,8 +369,9 @@ void main() { o = vec4(texture(uTex, gl_FragCoord.xy * uInv).rgb, 1.0); }`;
 
   // ------------------------------------------------------------------ snapshots and video frames
   // Renders the current view at W x H (any size up to 8K) and returns a canvas with overlays.
-  renderImage(W, H, { scalebar = true, legend = false, cam = null, quality = 'best', native = false, onProgress } = {}) {
+  renderImage(W, H, { scalebar = true, legend = false, cam = null, quality = 'best', native = false, box = null, onProgress } = {}) {
     const o = this.glOpts();
+    if (box !== null) o.box = box;   // the picture and video windows can leave out the outline box
     let rgba;
     let view2d = this.view;
     if (this.mode === '2d') {

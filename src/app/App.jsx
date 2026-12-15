@@ -565,6 +565,7 @@ function SnapDialog({ viewer, info, mode, onClose, say }) {
   const [jq, setJq] = useState(0.92);
   const [sb, setSb] = useState(info.calibrated);
   const [legend, setLegend] = useState(false);
+  const [box, setBox] = useState(!!v.opts.box);
   const [busy, setBusy] = useState(null);
   const dims = useMemo(() => {
     if (size === 'native' && mode === '2d') { const [bw, bh] = v.rotBox(v.pW, v.pH), k = Math.min(1, 7680 / Math.max(bw, bh)); return [Math.round(bw * k), Math.round(bh * k)]; }
@@ -576,7 +577,7 @@ function SnapDialog({ viewer, info, mode, onClose, say }) {
     await new Promise((r) => setTimeout(r, 30));
     try {
       const [W, H] = dims;
-      const cv = v.renderImage(W, H, { scalebar: sb, legend, native: size === 'native', quality: 'best', onProgress: (f) => setBusy({ frac: f * 0.9, text: 'Rendering' }) });
+      const cv = v.renderImage(W, H, { scalebar: sb, legend, box, native: size === 'native', quality: 'best', onProgress: (f) => setBusy({ frac: f * 0.9, text: 'Rendering' }) });
       setBusy({ frac: 0.92, text: 'Saving' });
       let blob;
       if (fmt === 'png') blob = await canvasToBlob(cv, 'image/png');
@@ -599,6 +600,7 @@ function SnapDialog({ viewer, info, mode, onClose, say }) {
       <div class="note num">{dims[0]} × {dims[1]} pixels · about {Math.max(1, Math.round(dims[0] * dims[1] * (fmt === 'jpg' ? 0.4 : 3) / 2 ** 20))} MB</div>
       <Row label="Scale bar" k="scalebar"><Toggle on={sb && info.calibrated} onChange={(x) => (info.calibrated ? setSb(x) : say('This file has no pixel size, so no scale bar can be drawn.'))} /></Row>
       <Row label="Channel names" k="legend"><Toggle on={legend} onChange={setLegend} /></Row>
+      {mode === '3d' && <Row label="Outline box" k="box"><Toggle on={box} onChange={setBox} /></Row>}
       {busy ? <Progress frac={busy.frac} text={busy.text} /> : <div class="mbtns"><button class="btn ghost" onClick={onClose}>Cancel</button><button class="btn primary" onClick={save}><Icon n="camera" size={16} /> Save</button></div>}
     </Modal>
   );
@@ -615,7 +617,7 @@ function VideoDialog({ viewer, info, mode, mip, showPlane, showPlaneExact, z, on
   const init = saved.current && saved.current.file === info.name && saved.current.mode === mode ? saved.current.o : null;
   const [o, setO] = useState(() => init || {
     preset: presets[0].id, dur: 8, fps: 30, res: '1080', shape: '16:9', legend: true, title: '', output: 'video', turns: 1, dir: 1, loop: false,
-    style: 'all', stepDur: 2, back: false, time: false, stamp: true, sb: true,
+    style: 'all', stepDur: 2, back: false, time: false, stamp: true, sb: true, box: !!v.opts.box,
     order: orig.map((c, i) => ({ i, on: !!c.visible })),
   });
   const set = (p) => setO((x) => { const n = { ...x, ...p }; saved.current = { file: info.name, mode, o: n }; return n; });
@@ -650,7 +652,7 @@ function VideoDialog({ viewer, info, mode, mip, showPlane, showPlaneExact, z, on
     setBusy({ frac: 0, text: 'Starting' });
     const draw = (cam, setIdx, w, h, legend, sb) => {
       if (!plain || setIdx !== null) v.chans = chansWith(orig, setIdx === null ? chosen : setIdx);
-      try { return v.renderImage(w, h, { cam, scalebar: sb, legend, quality: 'balanced' }); } finally { v.chans = orig; }
+      try { return v.renderImage(w, h, { cam, scalebar: sb, legend, box: can3d ? o.box !== false : null, quality: 'balanced' }); } finally { v.chans = orig; }
     };
     const label = (cx, text, color, x, y, size, align = 'left') => {
       cx.save(); cx.font = `600 ${Math.round(size)}px system-ui, -apple-system, Segoe UI, sans-serif`; cx.textAlign = align; cx.textBaseline = 'middle';
@@ -753,6 +755,7 @@ function VideoDialog({ viewer, info, mode, mip, showPlane, showPlaneExact, z, on
         {timed ? <Row label="Time per step" k="steptime"><Slider value={o.stepDur} min={1} max={8} step={0.5} onChange={(x) => set({ stepDur: x })} fmt={(x) => `${x} s`} /></Row>
           : <Row label="Length" k="duration"><Slider value={o.dur} min={3} max={30} step={1} onChange={(x) => set({ dur: x })} fmt={(x) => `${x} s`} /></Row>}
         <Row label="Channel names" k="legend"><Toggle on={o.legend} onChange={(x) => set({ legend: x })} /></Row>
+        {can3d && <Row label="Outline box" k="box"><Toggle on={o.box !== false} onChange={(x) => set({ box: x })} /></Row>}
         <Row label="Title" k="vtitle"><input class="txt" type="text" maxLength={80} placeholder="Optional" value={o.title} onInput={(e) => set({ title: e.currentTarget.value })} /></Row>
         {!can3d && o.preset !== 'zsweep' && info.calibrated && <Row label="Scale bar" k="scalebar"><Toggle on={o.sb} onChange={(x) => set({ sb: x })} /></Row>}
         {canTime && <Row label="Play through time" k="timelapse"><Toggle on={o.time} onChange={(x) => set({ time: x })} /></Row>}

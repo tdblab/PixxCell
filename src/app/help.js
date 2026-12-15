@@ -84,7 +84,7 @@ export const TIPS = {
   detail: 'How much of your data is loaded for the 3D and slice views. Higher shows finer detail but needs more graphics memory. The 2D view always uses the full resolution.',
   zscale: 'Stretches the depth. Use it when the sample looks too flat or too tall. 1 is the true shape from the file.',
   brightness: 'Overall brightness of the 3D picture.',
-  box: 'Draws the outline of the volume, which helps to see its orientation.',
+  box: 'Draws the outline of the volume, which helps to see its orientation. Switch it off to leave these lines out of the view, a saved picture or a video.',
   ortho: 'Perspective: far things look smaller, like your eyes see. Orthographic: no perspective, sizes stay true and the scale bar can be shown.',
   crop: 'Cut away part of the volume to look inside. Drag the two ends of each bar; the bars are left to right (X), top to bottom (Y) and first to last plane (Z).',
   views: 'Jump to a standard view: Top (as in the microscope), Front, Side, or a 3D angle.',
@@ -198,12 +198,12 @@ export const MANUAL = [
   { id: 'snap', title: 'Saving pictures', blocks: [
     { p: 'Click the **camera** (or press S). Choose the format and size, and click Save.' },
     { list: ['**PNG:** sharp and lossless. Best for figures.', '**JPEG:** small files for slides, email and the web.', '**TIFF:** lossless, accepted by journals; ImageJ and Fiji read the pixel size from it.', '**BMP:** for older programs.'] },
-    { p: 'Sizes go from the screen size up to **8K** (7680 pixels wide) for posters. In 2D, **Original pixels** saves every pixel of the image, one to one. You can add the scale bar and the channel names.' },
+    { p: 'Sizes go from the screen size up to **8K** (7680 pixels wide) for posters. In 2D, **Original pixels** saves every pixel of the image, one to one. You can add the scale bar and the channel names, and in 3D leave out the outline box.' },
   ] },
   { id: 'video', title: 'Making a video', blocks: [
     { p: 'Click the **video camera** (or press V). The video window has three parts: **Camera**, **Channels** and **Output**. Every choice in one part works with every choice in the others.' },
     { p: '**Camera.** Pick a movement, for example a 360° turntable, a gentle rock, a tilted orbit, a zoom, or (in 2D) a walk through the planes. For turning movements you can set the number of turns and the direction. **No movement** keeps the view still. **My own path** moves smoothly through views you choose: click **Set views**, turn and zoom the 3D view, press **Add view** for each view you want (two or more), then press **Done**.' },
-    { p: '**Channels.** Choose how the channels appear: all together, one by one and then merged, building up one channel at a time, merged first and then one by one, or side by side in panels next to the merge. Tick the channels to include and use the arrows to change their order. For the step styles, **Time per step** sets how long each step is shown (2 seconds by default), with a short fade between steps. You can also show the channel names, add a title, and, for files with several time points, play through time with a time stamp.' },
+    { p: '**Channels.** Choose how the channels appear: all together, one by one and then merged, building up one channel at a time, merged first and then one by one, or side by side in panels next to the merge. Tick the channels to include and use the arrows to change their order. For the step styles, **Time per step** sets how long each step is shown (2 seconds by default), with a short fade between steps. You can also show the channel names, hide the outline box around the sample, add a title, and, for files with several time points, play through time with a time stamp.' },
     { p: '**Output.** Save as a video (MP4 or WebM), an animated GIF for slides and chats, or every frame as PNG pictures in one ZIP file for video editors. Choose the shape (wide, square, phone or 4:3), the size and the frames per second, and click **Record**. Your settings are kept while the file is open.' },
     { p: 'PixxCell draws every frame at full quality itself, rather than filming the screen, so no frames are lost even on a slow computer. The video is saved as MP4 when the browser can make it (Chrome, Edge, Safari), otherwise as WebM, which plays in browsers and in VLC.' },
   ] },
