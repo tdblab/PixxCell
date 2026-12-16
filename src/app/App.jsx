@@ -331,7 +331,7 @@ export function App() {
         {menu && <FileMenu files={files} active={active} onPick={(id) => activate(id, 0, 0)} onSeries={(si) => activate(active.id, si, 0)} onClose={closeFile} onOpen={() => fileInput.current.click()} onDemo={openDemo} onDismiss={() => setMenu(false)} />}
         {info && <div class="modes glass"><Seg value={mode} onChange={setMode} options={[['2d', '2D', 'Flat view (1)'], ['slices', 'Slices', 'Three cuts through the stack (2)'], ['3d', '3D', 'Volume view (3)']]} /><Q k={mode === 'slices' ? 'slices' : 'mode3d'} text={mode === '2d' ? 'The 2D view shows one plane or the maximum projection at full resolution. Slices cuts through the stack from three sides. 3D shows the whole volume, which you can turn with the mouse.' : undefined} side="right" /></div>}
         <div class="acts glass">
-          <button class="ib" title="Watch the 2-minute video tutorial" onClick={() => setDialog('tutorial')}><Icon n="play" /></button>
+          <button class="ib" title="Watch the video tutorial" onClick={() => setDialog('tutorial')}><Icon n="play" /></button>
           <button class="ib" title="Open the manual (H)" onClick={openManual}><Icon n="help" /></button>
           <button class="ib" title="Full screen" onClick={fullscreen}><Icon n="full" /></button>
           {info && <button class={'ib' + (panel ? ' on' : '')} title="Side panel" onClick={() => setPanel(!panel)}><Icon n="panel" /></button>}
@@ -816,8 +816,8 @@ function PresetIcon({ id }) {
 function TutorialDialog({ onClose }) {
   // the video has its captions built in
   return (
-    <Modal title="Video tutorial (2 minutes)" icon="play" onClose={onClose} wide>
-      <video class="tutvid" src={ONLINE + 'PixxCell_Viewer_tutorial_720p_small.mp4'} controls autoplay playsInline preload="auto" />
+    <Modal title="Video tutorial (2.5 minutes)" icon="play" onClose={onClose} wide>
+      <video class="tutvid" src={ONLINE + 'PixxCell.mp4'} controls autoplay playsInline preload="auto" />
     </Modal>
   );
 }
