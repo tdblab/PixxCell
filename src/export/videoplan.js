@@ -35,21 +35,23 @@ export function chansWith(chans, set) {
   return chans.map((c, i) => ({ ...c, visible: on.has(i) }));
 }
 
-// Panel layout for the side by side style: the grid whose panels come out largest for this frame shape.
+// Panel layout for the side by side style. Panels fill the whole frame; the grid is chosen so that the
+// shorter side of each panel is as long as possible (the sample stays as large as possible).
 export function gridLayout(n, W, H) {
   let best = null;
   for (let cols = 1; cols <= n; cols++) {
-    const rows = Math.ceil(n / cols), tw = Math.floor(W / cols), th = Math.floor(H / rows);
-    const side = Math.min(tw / W, th / H);   // panels keep the frame shape: size set by the limiting side
-    if (!best || side > best.side + 1e-9) best = { cols, rows, side };
+    const rows = Math.ceil(n / cols);
+    const tw = 2 * Math.floor(W / cols / 2), th = 2 * Math.floor(H / rows / 2);
+    const score = Math.min(tw, th), empty = cols * rows - n;
+    if (!best || score > best.score || (score === best.score && empty < best.empty)) best = { cols, rows, tw, th, score, empty };
   }
-  const tw = 2 * Math.floor(W * best.side / 2), th = 2 * Math.floor(H * best.side / 2);
-  const ox = Math.floor((W - best.cols * tw) / 2), oy = Math.floor((H - best.rows * th) / 2);
+  const { cols, rows, tw, th } = best;
+  const ox = Math.floor((W - cols * tw) / 2), oy = Math.floor((H - rows * th) / 2);
   const cells = [];
   for (let k = 0; k < n; k++) {
-    const r = Math.floor(k / best.cols), c = k % best.cols;
-    const inRow = r === best.rows - 1 ? n - r * best.cols : best.cols;     // centre a shorter last row
-    const rx = Math.floor((best.cols - inRow) * tw / 2);
+    const r = Math.floor(k / cols), c = k % cols;
+    const inRow = r === rows - 1 ? n - r * cols : cols;     // centre a shorter last row
+    const rx = Math.floor((cols - inRow) * tw / 2);
     cells.push({ x: ox + rx + c * tw, y: oy + r * th, w: tw, h: th });
   }
   return { tw, th, cells };
