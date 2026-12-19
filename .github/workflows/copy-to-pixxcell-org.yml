@@ -1,0 +1,45 @@
+# Copies this site to the tdblab/pixxcell-org repo (served at pixxcell.org)
+# every time something is pushed to main. This repo itself is not changed.
+name: Copy site to pixxcell.org
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get this repo
+        uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: Get the pixxcell-org repo
+        uses: actions/checkout@v4
+        with:
+          repository: tdblab/pixxcell-org
+          token: ${{ secrets.MIRROR_TOKEN }}
+          path: dst
+
+      - name: Copy the files
+        run: |
+          # empty the copy (keep its git history), then copy everything over
+          find dst -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          tar -C src --exclude=.git --exclude=.github -cf - . | tar -C dst -xf -
+          echo "pixxcell.org" > dst/CNAME
+          touch dst/.nojekyll
+
+      - name: Push to pixxcell-org
+        run: |
+          cd dst
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git commit -m "Copy from tdblab/pixxcell ${GITHUB_SHA::7}"
+          git push
