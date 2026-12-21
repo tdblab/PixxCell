@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Abberior Imspector / STEDYCON .obf (and .msr) files.
 // Layout follows the published OBF format (as read by Bio-Formats): a file header, then a chain of
 // "stacks", each with its own header, name, (often zlib-compressed) data and a footer. Newer files may

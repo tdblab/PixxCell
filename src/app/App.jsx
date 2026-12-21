@@ -393,6 +393,7 @@ function Credit({ engine }) {
   return <>
     <span class={'eng' + (engine.gpu ? '' : ' cpu')} title={`Drawing with: ${engine.name}. Textures: ${engine.fmt}.`}><i />{engine.gpu ? 'GPU' : 'CPU'} · {engine.name}</span>
     <a href={SITE} target="_blank" rel="noopener">Designed by Tirtha Das Banerjee</a>
+    <a href="https://github.com/tdblab/pixxcell/blob/main/LICENSE" target="_blank" rel="noopener" title="Free software under the GNU General Public License, version 3 or later">GPL v3</a>
   </>;
 }
 

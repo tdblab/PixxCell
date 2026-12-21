@@ -76,4 +76,6 @@ node build-manual.mjs   # makes dist/manual.html
 
 Designed by **Tirtha Das Banerjee** ([tirthadasbanerjee.com](https://tirthadasbanerjee.com)). The microscope file readers are shared with D-CIPHER. Built with Preact, esbuild, fflate, fzstd, mp4-muxer, webm-muxer, gifenc, jpegxr, OpenJPEG and CharLS (Cornerstone codecs) and jpeg-lossless-decoder-js. Voice in the video tutorial made with Kokoro.
 
-License: GPL-3.0-or-later.
+## License
+
+PixxCell Viewer is free software, released under the GNU General Public License, version 3 or later (see [LICENSE](LICENSE)). You may use, study, share and change it, and if you share a changed version it must also be released under the same license. The libraries it uses are open source under MIT or BSD licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). PixxCell Viewer contains no code from microscope manufacturers. Some file readers were written with reference to the layouts used by the GPL-licensed Bio-Formats project, which is one reason for choosing the GPL.

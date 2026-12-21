@@ -76,7 +76,7 @@ footer{text-align:center;color:var(--mute);padding:30px;border-top:1px solid var
 <section id="quick"><h2>Quick start in four steps</h2><div class="quick">${QUICK_START.map((q, i) => `<div><i>${i + 1}</i><b>${esc(q[0])}</b><small>${rich(q[1])}</small></div>`).join('')}</div></section>
 ${sections.join('\n')}
 </main></div>
-<footer>PixxCell Viewer · Designed by <a href="https://tirthadasbanerjee.com" target="_blank" rel="noopener">Tirtha Das Banerjee</a> · Free and open source · Runs entirely in your browser</footer>
+<footer>PixxCell Viewer · Designed by <a href="https://tirthadasbanerjee.com" target="_blank" rel="noopener">Tirtha Das Banerjee</a> · Free and open source (<a href="https://github.com/tdblab/pixxcell/blob/main/LICENSE" target="_blank" rel="noopener">GPL v3 or later</a>) · Runs entirely in your browser</footer>
 </body></html>`;
 writeFileSync('dist/manual.html', html);
 console.log(`built dist/manual.html  ${(html.length / 1024 / 1024).toFixed(1)} MB, ${fig} figures`);

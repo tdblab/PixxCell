@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Olympus FluoView .oir reader (FV3000 / FV4000 / FV1200 OIR).
 // Block layout derived from the Bio-Formats OIRReader (GPL) and verified pixel-exact
 // against Bio-Formats-converted OME-TIFFs.
