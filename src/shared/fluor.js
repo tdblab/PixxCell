@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Fluorophore table. Legacy D-CIPHER values (emission λ in µm + laser label) are kept verbatim;
 // extra dyes are additions. ex = excitation laser line used for hardware matching (nm).
 export const FLUOROPHORES = [

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Minimal HDF5 reader: enough of the format to read Imaris (.ims) files and other plain HDF5 image files.
 // Supports superblock versions 0-3, object header versions 1 and 2, old-style (symbol table) and new-style
 // (compact or dense) groups and attributes, contiguous / compact / chunked datasets (B-tree v1, single chunk,

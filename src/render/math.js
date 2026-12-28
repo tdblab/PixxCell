@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Small matrix / quaternion helpers and the orbit camera (column-major 4 x 4 matrices, like WebGL).
 export const mat4 = {
   mul(a, b) {

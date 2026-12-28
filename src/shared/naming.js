@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Filename -> channel naming. A faithful port of D-CIPHER's parse_channel_names_from_filename
 // (omit tags, trailing metadata trimming, Channel_i padding), extended to understand:
 //   - joined gene+dye tokens:        salalexa546_fz4alexa647_ombalexa488_10x

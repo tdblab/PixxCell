@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Abberior Imspector / STEDYCON .obf (and .msr) files.
-// Layout follows the published OBF format (as read by Bio-Formats): a file header, then a chain of
+// Layout follows the published OBF format, written with reference to OBFReader.java of Bio-Formats (BSD 2-clause license,
+// Copyright (C) Open Microscopy Environment; full text in THIRD_PARTY_NOTICES.md): a file header, then a chain of
 // "stacks", each with its own header, name, (often zlib-compressed) data and a footer. Newer files may
 // write a stack's data in pieces ("chunks") spread through the file; the footer lists where they are.
 import { inflateSync } from 'fflate';

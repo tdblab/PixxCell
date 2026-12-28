@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Decompression codecs used by TIFF / CZI / ND2 readers.
 import { decompressSync, unzlibSync, inflateSync } from 'fflate';
 import { decompress as zstdDecompress } from 'fzstd';

@@ -27,6 +27,8 @@ const sections = MANUAL.map((sec) => {
   return `<section id="${sec.id}"><h2>${esc(sec.title)}</h2>${body.join('\n')}</section>`;
 });
 
+const NOTICES = readFileSync('THIRD_PARTY_NOTICES.md', 'utf8').replace(/```\n?/g, '').replace(/`/g, ''), LEGAL_CUT = NOTICES.indexOf('\n## ');
+const LEGAL_INTRO = NOTICES.slice(0, LEGAL_CUT).split('\n\n').slice(1).filter((p) => p.trim()), LEGAL_PARTS = NOTICES.slice(LEGAL_CUT).replace(/^## /gm, '\n').trim();
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PixxCell Viewer manual · view microscope images in your browser</title>
@@ -66,17 +68,19 @@ pre.code{background:var(--card);border:1px solid rgba(62,230,224,.35);border-rad
 .tbl td{color:#c8cdd8;border-bottom:1px solid var(--line);padding:7px 10px;vertical-align:top}
 footer{text-align:center;color:var(--mute);padding:30px;border-top:1px solid var(--line);font-size:14px}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:24px;padding:0 14px 60px}main,nav,section{min-width:0}header{padding:36px 16px 28px}header .brand{flex-direction:column;gap:8px;font-size:30px;line-height:1.15}header p{font-size:16px}p,li,td,b,code{overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}nav{position:static;max-height:none}.quick{grid-template-columns:1fr 1fr}}
+.lic summary{cursor:pointer;font-weight:600}.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.5 ui-monospace,Consolas,monospace;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:14px 16px;max-height:520px;overflow:auto}
 @media print{nav,.cta{display:none}.wrap{grid-template-columns:1fr}body{background:#fff;color:#111}p,li{color:#222}b{color:#000}}
 </style></head><body>
 <header><div class="brand">${logo}<span>Pixx<b>Cell</b> Viewer manual</span></div>
 <p>A simple, illustrated guide to looking at microscope images in 2D and 3D in your web browser. No microscopy or computer experience needed.</p>
 <a class="cta" href="index.html">Open PixxCell Viewer</a></header>
-<div class="wrap"><nav><a href="#quick">Quick start</a>${MANUAL.map((s) => `<a href="#${s.id}">${esc(s.title)}</a>`).join('')}</nav>
+<div class="wrap"><nav><a href="#quick">Quick start</a>${MANUAL.map((s) => `<a href="#${s.id}">${esc(s.title)}</a>`).join('')}<a href="#license">License and credits</a></nav>
 <main>
 <section id="quick"><h2>Quick start in four steps</h2><div class="quick">${QUICK_START.map((q, i) => `<div><i>${i + 1}</i><b>${esc(q[0])}</b><small>${rich(q[1])}</small></div>`).join('')}</div></section>
 ${sections.join('\n')}
+<section id="license"><h2>License and credits</h2>${LEGAL_INTRO.map((p) => `<p>${esc(p)}</p>`).join('')}<details class="lic"><summary>Open source parts and their licenses, in full</summary><pre>${esc(LEGAL_PARTS)}</pre></details></section>
 </main></div>
-<footer>PixxCell Viewer · Designed by <a href="https://tirthadasbanerjee.com" target="_blank" rel="noopener">Tirtha Das Banerjee</a> · Free and open source (<a href="https://github.com/tdblab/pixxcell/blob/main/LICENSE" target="_blank" rel="noopener">GPL v3 or later</a>) · Runs entirely in your browser</footer>
+<footer>PixxCell Viewer · Designed by <a href="https://tirthadasbanerjee.com" target="_blank" rel="noopener">Tirtha Das Banerjee</a> · Free and open source (<a href="https://github.com/tdblab/pixxcell/blob/main/LICENSE" target="_blank" rel="noopener">GPL v3 or later</a>) · Runs entirely in your browser<br>For research and teaching only, not for diagnosis or treatment</footer>
 </body></html>`;
 writeFileSync('dist/manual.html', html);
 console.log(`built dist/manual.html  ${(html.length / 1024 / 1024).toFixed(1)} MB, ${fig} figures`);

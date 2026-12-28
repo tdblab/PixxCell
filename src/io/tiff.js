@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // TIFF family reader: OME-TIFF, ImageJ hyperstacks, BigTIFF, Zeiss LSM, QPTIFF, plain multipage TIFF.
 import { u64, latin1 } from './source.js';
 import { inflate, lzw, packbits, zstd, undoPredictor2, undoPredictor3 } from './codecs.js';

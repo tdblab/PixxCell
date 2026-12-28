@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Format detection and dispatch.
 import { openTiff } from './tiff.js';
 import { openOIR } from './oir.js';

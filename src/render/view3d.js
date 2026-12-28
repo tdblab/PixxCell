@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // 3D volume renderer: ray casting through one 16-bit 3D texture per channel (trilinear filtering).
 // Modes: 0 maximum intensity projection, 1 translucent blend (front to back), 2 shaded (blend + lighting).
 // Rays start at a per-pixel random offset (jitter) so there are no wood-grain stripes.

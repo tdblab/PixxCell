@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Leica LIF reader (LAS AF / LAS X). Each image element becomes a series.
 import { u64, utf16le } from './source.js';
 import { parseXML, find, findAll, child, children, num } from './xml.js';

@@ -35,6 +35,7 @@ Not sure what a setting does? Rest your mouse on the **?** next to it. Press **H
 - **Channels:** hide or show each one, pick any color, and set the contrast with a histogram you can drag, or let **Auto** choose.
 - **Measure:** show a scale bar in micrometers, and measure any distance with the ruler.
 - **Save pictures** as PNG, JPEG, TIFF or BMP, at screen size or up to 8K for posters and papers.
+- **Give two samples the same brightness:** save the channel settings (names, colors, black, white and gamma) and load them with another image. Channels are matched by name, and settings from Embryo Aligner work too. Only compare images taken with the same laser power, gain and exposure.
 - **Make videos in one click:** pick a camera move (turntable, tumble, rock, orbit, zoom, or your own path through views you choose), show the channels together, one by one, building up or side by side, and save it as MP4, GIF or PNG frames, wide, square or phone shaped, at up to 4K.
 
 | 2D view | Slices | Save a picture | Make a video |
@@ -62,7 +63,7 @@ Microscopes: OME-TIFF, TIFF, BigTIFF and ImageJ TIFF; Zeiss CZI (including JPEG-
 - **Any modern browser:** Chrome, Edge, Firefox and Safari, on Windows, Mac, Linux, Chromebooks, iPads and Android tablets (with touch: drag and pinch).
 - **Any computer:** PixxCell uses your graphics card when there is one, and your processor when there is not.
 - **Big files:** 2D always shows full resolution. For 3D, PixxCell loads a version that fits your graphics card, and you can ask for more detail in the View tab.
-- **Private:** everything happens on your own computer. Your images are never uploaded anywhere.
+- **Private:** everything happens on your own computer. Your images are never uploaded anywhere. The website only counts visits, without cookies (using [GoatCounter](https://www.goatcounter.com)); offline copies send nothing.
 - **Offline:** download `index.html` from this repository and double-click it. PixxCell then works without internet.
 
 ## For developers
@@ -81,4 +82,8 @@ Designed by **Tirtha Das Banerjee** ([tirthadasbanerjee.com](https://tirthadasba
 
 ## License
 
-PixxCell Viewer is free software, released under the GNU General Public License, version 3 or later (see [LICENSE](LICENSE)). You may use, study, share and change it, and if you share a changed version it must also be released under the same license. The libraries it uses are open source under MIT or BSD licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). PixxCell Viewer contains no code from microscope manufacturers. Some file readers were written with reference to the layouts used by the GPL-licensed Bio-Formats project, which is one reason for choosing the GPL.
+PixxCell Viewer is free software, released under the GNU General Public License, version 3 or later (see [LICENSE](LICENSE)). You may use, study, share and change it, and if you share a changed version it must also be released under the same license. The libraries it uses are open source under MIT or BSD licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). PixxCell Viewer contains no code from microscope manufacturers. The Olympus OIR reader is derived from the GPL-licensed Bio-Formats project, and the Abberior OBF reader was written with reference to it. The full texts are also in the app itself, under **Licenses** at the bottom right.
+
+**For research and teaching only.** PixxCell Viewer is not a medical device. Do not use it for diagnosis or treatment.
+
+Product names such as ZEISS, Leica, Nikon, Olympus, Imaris, ImageJ and Fiji belong to their owners and only say which files can be opened. PixxCell Viewer is an independent project, not connected to or approved by any of them, or by makers of other products with a similar name.

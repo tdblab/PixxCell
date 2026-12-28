@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Olympus FluoView OIB (one compound file) and OIF (a .oif file with a "<name>.oif.files" folder): FV1000, FV10i
 // and FV1200 confocals. Each plane is a small TIFF named after its position, e.g. s_C002Z013T001.tif; the .oif
 // settings file holds pixel sizes and channel dyes.

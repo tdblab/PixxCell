@@ -283,3 +283,21 @@ input.txt { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 9px;
 .keybar { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 30; padding: 10px 12px; display: grid; gap: 8px; max-width: calc(100vw - 24px); box-sizing: border-box; }
 .keybtns { display: flex; flex-wrap: wrap; gap: 8px; }
 .keybtns .btn:disabled { opacity: 0.4; cursor: default; }
+
+/* save and load channel settings */
+.setbar { padding: 0 0 10px; } .setbtns { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; } .setbar > .note { margin: 7px 0 0; line-height: 1.4; color: var(--mute); }
+.setnote { position: relative; margin-top: 9px; padding: 8px 32px 8px 11px; border-left: 3px solid var(--cyan); background: rgba(255, 255, 255, .045); border-radius: 0 6px 6px 0; font-size: 12.5px; line-height: 1.45; } .setnote.bad { border-color: #ffb03d; } .setnote p { margin: 0 0 4px; } .setnote p:last-child { margin: 0; } .setnote .ib { position: absolute; top: 3px; right: 3px; } .setnote .setbtns { margin-top: 7px; }
+
+/* the Licenses window */
+.legal p { margin: 0 0 12px; line-height: 1.55; color: var(--text); } .legal a { overflow-wrap: anywhere; }
+.legal details { border-top: 1px solid var(--line); } .legal summary { cursor: pointer; padding: 9px 2px; } .legal summary:hover { color: var(--cyan); }
+.legal pre { margin: 0 0 12px; padding: 12px 14px; max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 6px; background: rgba(0, 0, 0, .3); color: var(--mute); font: 12px/1.5 ui-monospace, Consolas, monospace; }
+.legal a { color: var(--cyan); }
+.pfoot { flex-wrap: wrap; row-gap: 3px; justify-content: flex-start; column-gap: 14px; } .pfoot .eng { flex: 1 0 100%; max-width: 100%; }
+
+/* Visit count, very small, under "Designed by". Empty until the number arrives, so offline copies look as before. */
+.credit a[href="https://tirthadasbanerjee.com"], .pfoot a[href="https://tirthadasbanerjee.com"] { position: relative; }
+.credit a[href="https://tirthadasbanerjee.com"]::after, .pfoot a[href="https://tirthadasbanerjee.com"]::after {
+  content: var(--visits, ""); position: absolute; left: 0; top: 100%; font-size: 9px; line-height: 1; white-space: nowrap; color: var(--mute); pointer-events: none; }
+.visits .credit { bottom: 14px; }
+.visits .pfoot { padding-bottom: 16px; }

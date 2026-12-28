@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Image codecs that browsers cannot decode on their own, bundled as WebAssembly so PixxCell works offline:
 //   JPEG-XR (Zeiss CZI, HD Photo TIFF)       jxrlib by Microsoft (BSD), via the "jpegxr" package
 //   JPEG 2000 (SVS, legacy ND2, DICOM, TIFF)  OpenJPEG (BSD-2), via @cornerstonejs/codec-openjpeg (MIT)

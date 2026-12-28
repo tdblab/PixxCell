@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Compressors used inside chunked array formats (OME-Zarr, N5, KLB): Blosc (with BloscLZ, LZ4, Zlib, Zstd
 // inside, byte and bit shuffle), plain LZ4 blocks, gzip/zlib, Zstd, and bzip2.
 import { decompressSync, gunzipSync, unzlibSync, inflateSync } from 'fflate';

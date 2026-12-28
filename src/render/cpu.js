@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Processor-only renderer, used when the browser offers no WebGL2 (rare: very old or locked-down computers).
 // Same display rules as the graphics card path: levels, gamma, colors or lookup tables, added channel by channel.
 import { lutColor } from './gl.js';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Small UI building blocks: icons, ? tips, sliders, segmented controls, histogram with handles, color picker.
 import { useState, useRef, useEffect, useLayoutEffect } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
@@ -5,17 +6,18 @@ import { TIPS } from './help.js';
 import { LUTS, lutColor } from '../render/gl.js';
 
 const P = {
-  open: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
-  help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01',
+  open: 'M3.5 18.5v-13h6l1.8 2.7h9.2v10.3zM3.5 11.4h17',
+  help: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM9.2 9.8c.2-3.5 5.6-3.3 5.6-.1 0 2-2.8 2-2.8 4.2M12 16.8v.01',
   full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   panel: 'M4 4h16v16H4zM15 4v16',
-  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
-  eyeOff: 'M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.1 6.2C3.6 7.9 2 12 2 12s3.5 7 10 7c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2',
+  eye: 'M2.5 12Q12 2.5 21.5 12 12 21.5 2.5 12zM12 14.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2z',
+  eyeOff: 'M2.5 12Q12 2.5 21.5 12 12 21.5 2.5 12zM5 19.5 19 4.5',
   fit: 'M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5M9 9h6v6H9z',
   ruler: 'M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
   scalebar: 'M3 17h18M3 13v8M21 13v8M8 17v-2M13 17v-2',
+  save: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   camera: 'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
-  video: 'M3 6h12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM16 10l6-3v10l-6-3',
+  video: 'M3 9h11.5v9.5H3zM14.5 12.5l6-3v8.5l-6-3M5.5 6H12',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   close: 'M6 6l12 12M18 6 6 18',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
@@ -23,14 +25,14 @@ const P = {
   layers: 'M12 3 2 8l10 5 10-5zM2 13l10 5 10-5M2 18l10 5 10-5',
   chevron: 'M6 9l6 6 6-6',
   file: 'M6 3h8l5 5v13H6zM14 3v5h5',
-  play: 'M7 4v16l13-8z',
-  reset: 'M4 12a8 8 0 1 0 2.3-5.6M4 4v5h5',
-  rotl: 'M4 12a8 8 0 1 0 2.3-5.6M4 4v5h5',
-  rotr: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5',
+  play: 'M8 5.5v13l10.5-6.5z',
+  reset: 'M6 7.5a7.5 7.5 0 1 1-1.4 5.5M5.5 3.5v4.4h4.4',
+  rotl: 'M6 7.5a7.5 7.5 0 1 1-1.4 5.5M5.5 3.5v4.4h4.4',
+  rotr: 'M18 7.5a7.5 7.5 0 1 0 1.4 5.5M18.5 3.5v4.4h-4.4',
   fliph: 'M12 3v18M9 7 3 12l6 5zM15 7l6 5-6 5z',
   flipv: 'M3 12h18M7 9l5-6 5 6zM7 15l5 6 5-6z',
   spark: 'M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z',
-  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7h.01',
+  info: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 11.4v5.2M12 7.7v.01',
   sliders: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4',
 };
 export function Icon({ n, size = 18, stroke = 1.7 }) {

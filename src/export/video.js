@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // One-click video: every frame is rendered off screen at full quality and encoded with WebCodecs (MP4 / H.264,
 // or WebM / VP9 when H.264 is not available). Old browsers without WebCodecs fall back to MediaRecorder (WebM).
 import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Target } from 'mp4-muxer';

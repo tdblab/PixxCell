@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Simpler scientific image formats, each a header plus raw (or gzip-compressed) pixels:
 // NIfTI-1/2 and Analyze 7.5, NRRD, FITS, ICS/IDS, Bio-Rad PIC, Vaa3D .v3draw, PGM/PPM, OME-XML.
 import { gunzipSync, decompressSync } from 'fflate';

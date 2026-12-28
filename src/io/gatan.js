@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Gatan Digital Micrograph DM3 / DM4 (electron microscopy): a tree of tagged values; the image is the largest
 // entry of ImageList, with its calibration (scale and units) beside it.
 import { emptySeries, arrayFor, bytesPer } from './model.js';

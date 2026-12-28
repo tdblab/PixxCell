@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Video plans: which channels are shown at each moment, the user's own camera path (key views), and frame sizes.
 // Pure functions, so they can be tested without a browser.
 import { quat } from '../render/math.js';

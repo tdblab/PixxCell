@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Some microscope formats are several files: an .nd file with its .STK images, an OME-Zarr folder, an Olympus
 // .vsi file with its _name_ folder, and so on. This groups the files the user gives into datasets: one main file
 // that is opened, plus the files that belong to it. Files dropped as part of a folder carry their path in _path.

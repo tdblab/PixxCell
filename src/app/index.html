@@ -13,5 +13,22 @@
 <div id="root"></div>
 <noscript><p style="color:#ccc;font:16px system-ui;padding:40px">PixxCell needs JavaScript. Please enable it, or use a recent Chrome, Edge, Firefox or Safari.</p></noscript>
 <script>/*__APP__*/</script>
+<script>
+// Counts visits to the website with GoatCounter (no cookies). Only the page visit is sent, never images or file names.
+// Copies saved to a computer or hosted elsewhere do not count and send nothing.
+(function () {
+  if (!/^(www\.)?(pixxcell\.org|tirthadasbanerjee\.com)$/.test(location.hostname)) return;
+  var site = 'https://dragonaut9000.goatcounter.com', s = document.createElement('script');
+  s.async = true; s.src = 'https://gc.zgo.at/count.js';
+  s.setAttribute('data-goatcounter', site + '/count');
+  document.body.appendChild(s);
+  fetch(site + '/counter/TOTAL.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d || !d.count) return;
+    var h = document.documentElement;
+    h.style.setProperty('--visits', JSON.stringify(d.count + (d.count === '1' ? ' visit' : ' visits')));
+    h.classList.add('visits');
+  }).catch(function () {});
+})();
+</script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Plain-language manual (shown inside PixxCell under Help, and used to build manual.html) and the "?" tips.
 
 const C = { bg: '#0d1016', line: '#2a3140', text: '#cfd5e2', mute: '#7d8596', cyan: '#3EE6E0', mag: '#FF3DF0', grn: '#3DFF7A', blu: '#4F7BFF' };
@@ -70,6 +71,7 @@ export const TIPS = {
   gamma: 'Bends the brightness curve. Below 1 brings up faint signal without burning out bright spots; above 1 darkens faint signal. 1 means no change.',
   opacity: '3D Blend and Shaded modes: how solid this channel looks. Higher values hide what lies behind it.',
   auto: 'Sets black and white points from what you are looking at (the max projection, or the current plane): the darkest 1% becomes black and only the brightest 0.1% of pixels reach full brightness.',
+  settings: 'Save settings writes the name, color, on or off, black, white and gamma of every channel to a small file. Load settings puts them on another image, matched by channel name, so two samples get exactly the same brightness. Settings files from Embryo Aligner work too.',
   autoAll: 'Automatic contrast for every channel at once.',
   plane: 'Moves through the Z-stack, one depth (optical section) at a time. Keyboard: up and down arrows.',
   mip: 'Max projection: each pixel shows its brightest value through all planes, so the whole stack appears in one picture. Turn it off to step through single planes.',
@@ -180,6 +182,9 @@ export const MANUAL = [
     { list: ['Click the **eye** to show or hide a channel.', 'Click the **color dot** to choose a color or a lookup table (Fire, Viridis and others).', 'Click the **name** to rename the channel.', 'Drag the two handles on the **histogram** to set the contrast, or type the values. **Auto** sets them for you.', 'Use **Gamma** to bring up faint signal without burning out bright spots.'] },
     { ill: 'levels' },
     { tip: 'Contrast only changes how the image looks on screen and in saved pictures. Your data is never changed. For figures that compare samples, use the same black and white points for all of them.' },
+    { p: '**The same look on another image.** **Save settings** writes the name, color, on or off, black, white and gamma of every channel to a small .json file. Open another image and click **Load settings** (or drop the file on the page), and it gets exactly the same brightness, because black and white are stored as camera values.' },
+    { list: ['Channels are matched by **name**, not by order. Capital letters and a leading "anti-" do not matter, so **anti-Antp** and **antp** are the same.', 'A note tells you which channels were matched and which were not found. Channels without a match stay as they were. If a name is different, rename the channel and load the file again.', 'Settings files from **Embryo Aligner** work too. They hold one set per objective, such as 10x and 20x. PixxCell picks the one that fits the image and asks you if it is not sure. Single planes and max projection or 3D then each get their own black and white. Gamma is set to the closest match of the brightness scale used there.'] },
+    { tip: 'Brightness can only be compared between images taken with the same laser power, gain and exposure. The same settings on screen cannot correct for a different setup at the microscope.' },
   ] },
   { id: 'slices', title: 'Slices: looking inside a stack', blocks: [
     { p: 'The Slices view cuts through the stack at right angles: from the top (XY), from the front (XZ, below) and from the side (YZ, right). Click any panel to move the crosshair there; the other two panels follow. Scroll over a panel to step through it one slice at a time. This is the best way to see where things sit in depth.' },

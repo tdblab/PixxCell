@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Image encoders. PNG and JPEG come from the browser; TIFF (uncompressed RGB, with resolution tags) and BMP
 // (24-bit) are written here so they work in every browser.
 

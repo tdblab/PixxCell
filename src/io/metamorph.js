@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // MetaMorph files: .STK stacks, and .nd files (used by LiveSR / VisiView spinning-disk systems) that list
 // one .STK (or .TIF) file per channel, stage position and time point.
 import { latin1 } from './source.js';

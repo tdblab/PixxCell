@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Channel ↔ hardware matching and optical sigma calculation (port of compute_smart_channel_sigmas).
 import { DYE, SEQUENTIAL_LASER_FALLBACKS, SMFISH_CLUSTER_FACTOR, DEFAULT_PIXEL_UM, DEFAULT_NA, colorForWavelength } from './fluor.js';
 import { extractNAFromFilename } from './naming.js';

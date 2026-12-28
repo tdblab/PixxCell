@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // DICOM reader: single files, multi-frame files, a folder of slices (one series), and tiled whole-slide images
 // (TILED_FULL). Pixel data may be uncompressed, deflated, RLE, JPEG (baseline, lossless, JPEG-LS) or JPEG 2000.
 import { decompressSync, inflateSync } from 'fflate';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Finding the other files of a multi-file dataset (given as src.companions, each with a .path when a folder
 // was dropped). Paths are compared relative to the main file's folder; plain names work as a fallback.
 

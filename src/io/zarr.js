@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // OME-Zarr (NGFF 0.1 to 0.5: Zarr v2 and v3, including sharding) and N5 folders. The folder arrives as the
 // main marker file (.zattrs / zarr.json / attributes.json) plus all files under it (src.companions with paths).
 import { companionIndex, readText } from './companions.js';

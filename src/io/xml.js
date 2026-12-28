@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Minimal, fast XML parser that works inside Web Workers (no DOMParser there).
 // Produces a tree of { tag, attrs, children, text }. Namespaces are kept in tag names.
 

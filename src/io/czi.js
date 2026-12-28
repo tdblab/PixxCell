@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Zeiss CZI reader (ZISRAW). Supports uncompressed, Zstd0/Zstd1 (incl. hi-lo packing), JPEG-XR, JPEG and LZW.
 // Mosaics are stitched at pyramid level 0.
 import { u64, latin1 } from './source.js';

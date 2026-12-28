@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Simple formats: PNG / JPEG / BMP / WebP (browser decoders), DeltaVision (.dv/.r3d), MRC (.mrc/.rec/.mrcs).
 import { emptySeries, fromBytes, arrayFor } from './model.js';
 

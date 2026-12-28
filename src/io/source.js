@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Random-access byte source over a Blob/File with a small page cache.
 // Works in browsers, Web Workers and Node (fs.openAsBlob).
 

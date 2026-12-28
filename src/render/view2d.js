@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // 2D renderer: all channels of one plane (or the maximum projection) in a mipmapped 16-bit texture array.
 // Zoomed out: trilinear filtering over the mip pyramid (no grain or moire). Zoomed in: smooth or true pixels.
 import { compile, FULLSCREEN_VS, GLSL_CHANNEL, MAX_CH, texFormat, forUpload, setChannelUniforms, lutIndex, lutTexture } from './gl.js';

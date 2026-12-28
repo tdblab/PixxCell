@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // WebGL2 helpers shared by the 2D, slice and 3D renderers.
 
 export function createGL(canvas) {

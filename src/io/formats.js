@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // The list of file types PixxCell opens (kept apart from the readers so the page can show it without loading them).
 
 export const SUPPORTED = [

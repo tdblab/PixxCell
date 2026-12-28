@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { LegalLink } from './legal.jsx';
 import { useState, useRef, useEffect, useCallback, useMemo } from 'preact/hooks';
 import { Viewer, fmtUm } from '../render/viewer.js';
 import { openFile, loadSeries, loadPlane, cancelLoads, defaultChannels, autoLevels, dataMax, hexToRgb, toRaw, fromRaw, makeDemo, histOf } from './data.js';
@@ -7,6 +9,7 @@ import { encodeBMP, encodeTIFF, canvasToBlob, download } from '../export/encode.
 import { recordVideo, VIDEO_PRESETS, presetCamera } from '../export/video.js';
 import { CHANNEL_STYLES, channelSteps, stepAt, chansWith, gridLayout, frameSize, SHAPES, keyCamera } from '../export/videoplan.js';
 import { Icon, Logo, Q, Row, Seg, Toggle, Slider, Range2, Histogram, ColorPicker, Progress } from './ui.jsx';
+import { useSettings, SettingsBar } from './settingsbar.jsx';
 
 const SITE = 'https://tirthadasbanerjee.com';
 // Help opens the full illustrated manual. It sits next to the app on the website; a copy opened from a local
@@ -104,9 +107,11 @@ export function App() {
   const setTool = (t) => { setToolState(t); viewer.current.setTool(t); };
 
   // ------------------------------------------------------------------ files
+  const sets = useSettings({ chans, setChans, info, active, mode, mip, say, stem, show: () => { setPanel(true); setTab('channels'); } });
   const addFiles = async (list, fromFolder = false) => {
-    const arr = [...list];
+    let arr = [...list];
     if (!arr.length) return;
+    if (!fromFolder && arr.some((f) => /\.json$/i.test(f.name))) { arr = await sets.take(arr); if (!arr.length) return; }
     // datasets made of several files (an .nd file and its .STK images, an OME-Zarr folder ...) open as one
     const groups = groupFiles(arr, fromFolder ? ACCEPT_EXT : null);
     let first = null;
@@ -342,7 +347,7 @@ export function App() {
         <aside class="side glass">
           <div class="tabs"><Seg value={tab} onChange={setTab} options={[['channels', 'Channels'], ['view', 'View'], ['info', 'Info']]} /></div>
           <div class="scroll">
-            {tab === 'channels' && <ChannelsTab chans={chans} mode={mode} opts={opts} update={updateChan} setChans={setChans} picker={picker} setPicker={setPicker} autoFor={(c, i) => (mode === '2d' && !mip && info.Z > 1 && viewer.current.planeData ? autoLevels(histOf(viewer.current.planeData[i])) : autoLevels(c.hist))} />}
+            {tab === 'channels' && <ChannelsTab sets={sets} chans={chans} mode={mode} opts={opts} update={updateChan} setChans={setChans} picker={picker} setPicker={setPicker} autoFor={(c, i) => (mode === '2d' && !mip && info.Z > 1 && viewer.current.planeData ? autoLevels(histOf(viewer.current.planeData[i])) : autoLevels(c.hist))} />}
             {tab === 'view' && <ViewTab mode={mode} opts={opts} setOpts={setOpts} detail={detail} setDetail={(d) => { setDetail(d); if (active) activate(active.id, active.si, active.t, d); }} viewer={viewer} info={info} rot={rot} />}
             {tab === 'info' && <InfoTab info={info} engine={engine} />}
           </div>
@@ -394,6 +399,7 @@ function Credit({ engine }) {
     <span class={'eng' + (engine.gpu ? '' : ' cpu')} title={`Drawing with: ${engine.name}. Textures: ${engine.fmt}.`}><i />{engine.gpu ? 'GPU' : 'CPU'} · {engine.name}</span>
     <a href={SITE} target="_blank" rel="noopener">Designed by Tirtha Das Banerjee</a>
     <a href="https://github.com/tdblab/pixxcell/blob/main/LICENSE" target="_blank" rel="noopener" title="Free software under the GNU General Public License, version 3 or later">GPL v3</a>
+    <LegalLink Modal={Modal} />
   </>;
 }
 
@@ -444,13 +450,14 @@ function FileMenu({ files, active, onPick, onSeries, onClose, onOpen, onDemo, on
 }
 
 // ------------------------------------------------------------------ side panel tabs
-function ChannelsTab({ chans, mode, opts, update, setChans, picker, setPicker, autoFor }) {
+function ChannelsTab({ sets, chans, mode, opts, update, setChans, picker, setPicker, autoFor }) {
   const showOpacity = mode === '3d' && opts.mode3d > 0;
   return (
     <div class="chs">
       <div class="chhead"><span>{chans.length} channel{chans.length === 1 ? '' : 's'}<Q k="names" /></span>
         <button class="btn ghost sm" onClick={() => setChans(chans.map((c, i) => ({ ...c, ...autoFor(c, i) })))}><Icon n="auto" size={14} /> Auto all</button><Q k="autoAll" />
       </div>
+      <SettingsBar S={sets} />
       {chans.map((c, i) => {
         const max = Math.max(dataMax(c.hist), c.white, 0.002);
         return (

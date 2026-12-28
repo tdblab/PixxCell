@@ -11,7 +11,7 @@ const worker = await esbuild.build({ entryPoints: ['src/worker/loader.js'], bund
 const app = await esbuild.build({
   entryPoints: ['src/app/main.jsx'], bundle: true, format: 'iife', write: false, minify: prod, target: ['es2020', 'safari15'],
   jsx: 'automatic', jsxImportSource: 'preact',
-  define: { __WORKER_SRC__: JSON.stringify(worker.outputFiles[0].text) },
+  define: { __WORKER_SRC__: JSON.stringify(worker.outputFiles[0].text), __NOTICES__: JSON.stringify(readFileSync('THIRD_PARTY_NOTICES.md', 'utf8')) },
 });
 const css = readFileSync('src/app/styles.css', 'utf8');
 const html = readFileSync('src/app/index.html', 'utf8')

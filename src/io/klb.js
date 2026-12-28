@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // KLB (Keller Lab Block) light-sheet files: a header, then blocks of a 5D (x, y, z, c, t) array, each stored
 // raw, bzip2- or zlib-compressed.
 import { emptySeries, arrayFor } from './model.js';

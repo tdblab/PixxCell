@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // File handling: the loader worker, per-file data, display channels, automatic contrast and the demo image.
 import { colorForWavelength } from '../shared/fluor.js';
 import { parseFilename, isMetadataToken } from '../shared/naming.js';

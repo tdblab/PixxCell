@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Bitplane Imaris (.ims) reader. Imaris files are HDF5: full-resolution data in
 // DataSet/ResolutionLevel 0/TimePoint t/Channel c/Data (Z, Y, X, padded up to whole chunks),
 // image size and extent in DataSetInfo/Image, and channel settings in DataSetInfo/Channel c.

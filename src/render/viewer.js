@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Viewer engine: owns the WebGL canvas and the overlay canvas, the three renderers (2D, slices, 3D), the camera,
 // mouse / touch interaction, progressive 3D refinement, overlays, snapshots and video frames.
 import { createGL, renderTiled, compile, FULLSCREEN_VS } from './gl.js';

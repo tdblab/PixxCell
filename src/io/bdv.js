@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // BigDataViewer / BigStitcher datasets (Fiji): an .xml file describing views, plus the .h5 file with the pixels
 // (cells in /t00000/s00/0/cells). Each view setup becomes a channel when they share a size, otherwise a series.
 import { openHDF5, dtypeName } from './hdf5.js';

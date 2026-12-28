@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Olympus / Evident cellSens VSI slide scans (VS120, VS200, SLIDEVIEW): the .vsi file holds a small overview,
 // the pixels are in "_<name>_/stackNNNNN/frame_t.ets" tile files (JPEG, JPEG 2000, lossless JPEG, PNG or raw)
 // with a pyramid of resolution levels. Each .ets stack becomes a series, largest first.

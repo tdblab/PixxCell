@@ -5,6 +5,7 @@ export const SHOTS = {
   screen: [{ img: 'screen_labeled', caption: 'The PixxCell screen. The numbers are explained below.' }],
   view2d: [{ img: '2d_plane', caption: 'One plane of a Z-stack. The slider at the bottom moves through the planes; **Max** switches back to the maximum projection.' }],
   channels: [
+    { img: 'settings', caption: 'After **Load settings**, a note lists the channels that were matched and those that were not found.' },
     { img: 'picker', caption: 'Choosing a color or a lookup table for a channel.' },
     { img: 'tooltip', caption: 'Point at any **?** to see what a setting does.' },
   ],
@@ -24,7 +25,7 @@ export const SCREEN_LEGEND = [
   '**File menu:** shows the open file; click it to switch between files, choose a series, open more files or close one.',
   '**View switch:** 2D, Slices or 3D (keys 1, 2, 3).',
   '**Help, full screen, and side panel** on or off.',
-  '**Side panel tabs:** Channels (colors and contrast), View (display settings), Info (about the file).',
+  '**Side panel tabs:** Channels (colors and contrast, save and load settings), View (display settings), Info (about the file).',
   '**A channel:** eye to show or hide, color dot, name, Auto contrast, histogram with the black and white handles, and gamma.',
   '**Bottom bar:** Max projection and plane slider, then fit, ruler, scale bar, save picture and record video.',
   '**Readout:** position and values under the mouse.',

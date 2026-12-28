@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Nikon ND2 reader (NIS-Elements v2/v3 chunk-map files). Legacy JPEG2000 ND2 (v1) is not supported.
 import { u64, latin1 } from './source.js';
 import { inflate } from './codecs.js';

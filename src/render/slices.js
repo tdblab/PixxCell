@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Orthogonal slices (XY, XZ, YZ) cut from the 3D textures of View3D, with a shared crosshair.
 import { compile, FULLSCREEN_VS, GLSL_CHANNEL, MAX_CH, setChannelUniforms, lutIndex } from './gl.js';
 

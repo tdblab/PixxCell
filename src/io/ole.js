@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Microsoft Compound File Binary (OLE2) reader: the container used by Olympus OIB, Zeiss ZVI and others.
 // Streams are read on demand, so large files are not loaded into memory.
 import { u64 } from './source.js';

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Olympus FluoView .oir reader (FV3000 / FV4000 / FV1200 OIR).
-// Block layout derived from the Bio-Formats OIRReader (GPL) and verified pixel-exact
+// Block layout derived from OIRReader.java of Bio-Formats (https://github.com/ome/bioformats), which is
+//   Copyright (C) 2005 - 2017 Open Microscopy Environment: Board of Regents of the University of Wisconsin-Madison,
+//   Glencoe Software, Inc., University of Dundee
+// and is released under the GNU General Public License, version 2 or (at your option) any later version.
+// This file is a new JavaScript version written in 2026 for PixxCell, verified pixel-exact
 // against Bio-Formats-converted OME-TIFFs.
 import { latin1 } from './source.js';
 import { parseXML, find, findAll, child, children, textOf, num } from './xml.js';
