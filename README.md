@@ -19,6 +19,16 @@ https://github.com/user-attachments/assets/1733cd39-f827-4ce6-bd16-f9f05b53dd70
 
 ![PixxCell Viewer showing a 3D image stack](docs/jpg/3d_shaded.jpg)
 
+## One click: every channel and every combination
+
+Press **Export**, choose a place such as your Desktop, and PixxCell makes a new folder there with each channel on its own, every pair, and all of them together. Pick PNG, JPEG, TIFF or BMP, up to 8K, and a shape: 1:1, 4:3, 16:9 or 9:16. Nothing is stretched. A live preview lets you drag and zoom until exactly the tissue you want is in the frame.
+
+![The Export window with its live preview](docs/jpg/export.jpg)
+
+![Seven pictures exported from a three channel image](docs/jpg/export_result.jpg)
+
+<sub>Making a folder works in Chrome and Edge on computers. In other browsers you get the same folder as one ZIP file.</sub>
+
 ## Get started in three steps
 
 1. Open **[PixxCell](https://tirthadasbanerjee.com/PixxCell/)** in Chrome, Edge, Firefox or Safari.
@@ -35,6 +45,7 @@ Not sure what a setting does? Rest your mouse on the **?** next to it. Press **H
 - **Channels:** hide or show each one, pick any color, and set the contrast with a histogram you can drag, or let **Auto** choose.
 - **Measure:** show a scale bar in micrometers, and measure any distance with the ruler.
 - **Save pictures** as PNG, JPEG, TIFF or BMP, at screen size or up to 8K for posters and papers.
+- **Export all combinations:** every channel and mix of channels, saved in one go, for one plane, the maximum projection or every plane of a stack.
 - **Give two samples the same brightness:** save the channel settings (names, colors, black, white and gamma) and load them with another image. Channels are matched by name, and settings from Embryo Aligner work too. Only compare images taken with the same laser power, gain and exposure.
 - **Make videos in one click:** pick a camera move (turntable, tumble, rock, orbit, zoom, or your own path through views you choose), show the channels together, one by one, building up or side by side, and save it as MP4, GIF or PNG frames, wide, square or phone shaped, at up to 4K.
 

@@ -86,6 +86,18 @@ export class Viewer {
     const x = i.left * k, y = i.top * k;
     return { x, y, w: Math.max(50, W - x - i.right * k), h: Math.max(50, H - y - i.bottom * k) };
   }
+  // 2D: where the image (turned or not) sits on the screen, and the part of it in the free area
+  boxOnScreen() {
+    const iw = this.pW || 1, ih = this.pH || 1, [bw, bh] = this.rotBox(iw, ih), v = this.view, r = this.innerRect();
+    const w = bw * v.scale, h = bh * v.scale, x = v.offX + iw * v.scale / 2 - w / 2, y = v.offY + ih * v.scale / 2 - h / 2;
+    const x0 = Math.max(r.x, x), y0 = Math.max(r.y, y), vis = { x: x0, y: y0, w: Math.min(r.x + r.w, x + w) - x0, h: Math.min(r.y + r.h, y + h) - y0 };
+    return { all: { x, y, w, h }, vis: vis.w >= 1 && vis.h >= 1 ? vis : null, fits: w <= r.w + 1 && h <= r.h + 1 };
+  }
+  // 2D picture size with the image's own shape and the given long side
+  frameSize(long) {
+    const [bw, bh] = this.rotBox(this.pW || 1, this.pH || 1), k = long / Math.max(bw, bh);
+    return [Math.max(1, Math.round(bw * k)), Math.max(1, Math.round(bh * k))];
+  }
   camShift() {
     const r = this.innerRect(), W = this.canvas.width, H = this.canvas.height;
     return [(r.x + r.w / 2 - W / 2) / (W / 2), -(r.y + r.h / 2 - H / 2) / (H / 2)];
@@ -295,8 +307,16 @@ void main() { o = vec4(texture(uTex, gl_FragCoord.xy * uInv).rgb, 1.0); }`;
       umPerPx = (m * 2 * this.cam.dist * Math.tan(this.cam.fov / 2)) / H;
     }
     if (this.opts.scalebar && umPerPx && this.info.calibrated) {
-      const len = niceLength(umPerPx * W * 0.14), px = len / umPerPx;
-      const R = forExport ? { x: 0, y: 0, w: W, h: H } : this.innerRect();
+      // in 2D the bar sits in the bottom right corner of the image itself, not of the screen
+      let R = forExport ? { x: 0, y: 0, w: W, h: H } : this.innerRect(), wide = W;
+      if (this.mode === '2d') {
+        if (forExport && this.exportClip) {
+          const [cx, cy, cw, ch] = this.exportClip, x = Math.max(0, cx), y = Math.max(0, cy);
+          R = { x, y, w: Math.min(W, cx + cw) - x, h: Math.min(H, cy + ch) - y }; wide = R.w;
+        }
+        else if (!forExport) { const { vis } = this.boxOnScreen(); if (vis && vis.w >= 150 * k && vis.h >= 70 * k) R = vis; wide = R.w * 1.3; }
+      }
+      const len = niceLength(umPerPx * wide * 0.14), px = len / umPerPx;
       const x1 = R.x + R.w - 28 * k, x0 = x1 - px, y = R.y + R.h - 26 * k;
       ctx.fillStyle = ink; ctx.shadowColor = light ? 'transparent' : 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 4 * k;
       ctx.fillRect(x0, y, px, Math.max(3, 4 * k));
@@ -370,19 +390,49 @@ void main() { o = vec4(texture(uTex, gl_FragCoord.xy * uInv).rgb, 1.0); }`;
 
   // ------------------------------------------------------------------ snapshots and video frames
   // Renders the current view at W x H (any size up to 8K) and returns a canvas with overlays.
-  renderImage(W, H, { scalebar = true, legend = false, cam = null, quality = 'best', native = false, box = null, onProgress } = {}) {
+  renderImage(W, H, { scalebar = true, legend = false, cam = null, quality = 'best', native = false, box = null, shaped = false, own = false, frame = null, onProgress } = {}) {
     const o = this.glOpts();
     if (box !== null) o.box = box;   // the picture and video windows can leave out the outline box
     let rgba;
-    let view2d = this.view;
+    let view2d = this.view, clip = null;   // clip: the picture inside a chosen shape, the rest is plain background
     if (this.mode === '2d') {
-      if (native) { const iw = this.pW, ih = this.pH, [bw] = this.rotBox(iw, ih), s = W / bw; view2d = { scale: s, offX: W / 2 - iw * s / 2, offY: H / 2 - ih * s / 2 }; }
+      if (frame) {   // a chosen part of the image: left, top and width in image pixels, measured from the (turned) image's corner
+        const iw = this.pW, ih = this.pH, [bw, bh] = this.rotBox(iw, ih), k = W / frame.w;
+        view2d = { scale: k, offX: (bw / 2 - frame.x - iw / 2) * k, offY: (bh / 2 - frame.y - ih / 2) * k };
+        clip = [-frame.x * k, -frame.y * k, bw * k, bh * k];
+      }
+      else if (shaped) {
+        const iw = this.pW, ih = this.pH, [bw, bh] = this.rotBox(iw, ih);
+        let reg = null;
+        if (!native) {
+          const b = this.boxOnScreen();
+          if (!own) reg = b.vis;   // a chosen shape: everything of the image that is on screen
+          else if (!b.fits && b.vis) {   // image shape and zoomed in: the middle of what is on screen, in that shape
+            const w = Math.min(b.vis.w, b.vis.h * W / H), h = w * H / W;
+            reg = { x: b.vis.x + (b.vis.w - w) / 2, y: b.vis.y + (b.vis.h - h) / 2, w, h };
+          }   // image shape with the whole image in view: save the whole image
+        }
+        if (reg) {
+          const k = Math.min(W / reg.w, H / reg.h), px = (W - reg.w * k) / 2, py = (H - reg.h * k) / 2;
+          view2d = { scale: this.view.scale * k, offX: (this.view.offX - reg.x) * k + px, offY: (this.view.offY - reg.y) * k + py };
+          clip = [px, py, reg.w * k, reg.h * k];
+        } else {   // the whole image; whole-pixel offsets keep one image pixel on one picture pixel
+          const k = Math.min(W / bw, H / bh), offX = Math.round(W / 2 - iw * k / 2), offY = Math.round(H / 2 - ih * k / 2);
+          view2d = { scale: k, offX, offY };
+          clip = [offX + (iw - bw) * k / 2, offY + (ih - bh) * k / 2, bw * k, bh * k];
+        }
+      }
+      else if (native) { const iw = this.pW, ih = this.pH, [bw] = this.rotBox(iw, ih), s = W / bw; view2d = { scale: s, offX: W / 2 - iw * s / 2, offY: H / 2 - ih * s / 2 }; }
       else { const r = this.innerRect(), s = W / r.w; view2d = { scale: this.view.scale * s, offX: (this.view.offX - r.x) * s, offY: (this.view.offY - r.y) * s }; }
       this.exportScale = view2d.scale / this.view.scale; this.exportOff = [view2d.offX, view2d.offY];
     }
     if (this.ctx) {
       const gl = this.ctx.gl, maxT = Math.min(this.ctx.caps.maxRB, 4096);
-      if (this.mode === '2d') rgba = renderTiled(gl, W, H, maxT, (t) => this.v2.draw(view2d, this.chans, o, t), onProgress);
+      if (this.mode === '2d') {
+        if (view2d.scale > 0.999) this.v2.setExact(true);
+        try { rgba = renderTiled(gl, W, H, maxT, (t) => this.v2.draw(view2d, this.chans, o, t), onProgress); }
+        finally { this.v2.setExact(false); }
+      }
       else if (this.mode === 'slices') { const L = this.sliceLayout(W, H); rgba = renderTiled(gl, W, H, maxT, (t) => this.sl.draw(L, this.cursor, this.chans, o, t), onProgress); }
       else {
         const c = (cam || this.cam).clone(); c.ortho = this.opts.ortho; c.shift = null;
@@ -406,9 +456,16 @@ void main() { o = vec4(texture(uTex, gl_FragCoord.xy * uInv).rgb, 1.0); }`;
     }
     const cv = makeCanvas(W, H), cx = cv.getContext('2d');
     cx.putImageData(new ImageData(rgba, W, H), 0, 0);
-    const k = Math.max(1, Math.min(W, H) / 900);
+    if (clip) {
+      const x0 = Math.max(0, Math.round(clip[0])), y0 = Math.max(0, Math.round(clip[1])), x1 = Math.min(W, Math.round(clip[0] + clip[2])), y1 = Math.min(H, Math.round(clip[1] + clip[3]));
+      cx.fillStyle = `rgb(${o.bg.slice(0, 3).map((c) => Math.round(c * 255)).join(',')})`;
+      cx.fillRect(0, 0, W, y0); cx.fillRect(0, y1, W, H - y1); cx.fillRect(0, y0, x0, y1 - y0); cx.fillRect(x1, y0, W - x1, y1 - y0);
+    }
+    const k = Math.max(frame ? 0.6 : 1, Math.min(W, H) / 900);   // small cut-outs get a smaller scale bar, so it does not cover the tissue
     const prevSB = this.opts.scalebar; this.opts.scalebar = scalebar;
+    this.exportClip = clip;
     if (scalebar || this.mode === '2d') this.drawOverlay(cx, W, H, k, true);
+    this.exportClip = null;
     this.opts.scalebar = prevSB;
     if (legend) this.drawLegend(cx, W, H, k);
     this.exportScale = null;

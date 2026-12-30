@@ -169,3 +169,23 @@ Now both use the same brightness settings, and we can see that Gene A is really 
 43
 00:02:46,337 --> 00:02:51,158
 Compare only images taken with the same laser power, gain and exposure.
+
+44
+00:02:52,550 --> 00:02:57,457
+With Export, we save every channel, and every combination of channels, in one go.
+
+45
+00:02:58,426 --> 00:03:03,738
+We pick the file format, such as PNG or TIFF, and the shape, such as square or wide.
+
+46
+00:03:04,665 --> 00:03:10,062
+The preview shows what will be saved. We zoom and drag, until the part we want is in the frame.
+
+47
+00:03:11,287 --> 00:03:16,023
+Then we choose a place, like the Desktop, and PixxCell makes a new folder there for us.
+
+48
+00:03:17,035 --> 00:03:22,518
+With three channels, we get seven pictures: each one alone, each pair, and all three together.

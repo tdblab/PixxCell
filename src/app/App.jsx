@@ -10,6 +10,7 @@ import { recordVideo, VIDEO_PRESETS, presetCamera } from '../export/video.js';
 import { CHANNEL_STYLES, channelSteps, stepAt, chansWith, gridLayout, frameSize, SHAPES, keyCamera } from '../export/videoplan.js';
 import { Icon, Logo, Q, Row, Seg, Toggle, Slider, Range2, Histogram, ColorPicker, Progress } from './ui.jsx';
 import { useSettings, SettingsBar } from './settingsbar.jsx';
+import { ExportDialog } from './exportdialog.jsx';
 
 const SITE = 'https://tirthadasbanerjee.com';
 // Help opens the full illustrated manual. It sits next to the app on the website; a copy opened from a local
@@ -94,11 +95,13 @@ export function App() {
     const v = viewer.current; if (!v) return;
     const apply = () => {
       const small = window.innerWidth <= 900, side = panel && info;
-      v.setInsets({ top: 66, left: small ? 8 : 12, bottom: side && small ? Math.round(window.innerHeight * 0.46) + 80 : 72, right: side && !small ? 358 : (small ? 8 : 12) });
+      // on phones the plane and time sliders sit in their own rows above the tool buttons
+      const rows = window.innerWidth <= 700 && info ? (mode === '2d' && info.Z > 1 ? 44 : 0) + (info.T > 1 ? 36 : 0) : 0;
+      v.setInsets({ top: 66, left: small ? 8 : 12, bottom: side && small ? Math.round(window.innerHeight * 0.46) + 80 + rows : 72 + rows, right: side && !small ? 358 : (small ? 8 : 12) });
     };
     apply(); window.addEventListener('resize', apply);
     return () => window.removeEventListener('resize', apply);
-  }, [panel, info]);
+  }, [panel, info, mode]);
 
   const setChans = (next) => { setChansState(next); viewer.current.setChannels(next); };
   const updateChan = (i, patch) => setChans(chans.map((c, k) => (k === i ? { ...c, ...patch, ...(patch.color ? { rgb: hexToRgb(patch.color) } : {}) } : c)));
@@ -271,6 +274,7 @@ export function App() {
     const onKey = (e) => {
       if (e.target.closest && e.target.closest('input, textarea, select')) return;
       if (e.key === 'Escape') { setDialog(null); setPicker(null); setMenu(false); return; }
+      if (dialog === 'export') return;   // nothing may change the view while pictures are being made
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
       if (k === 'h' || k === '?') openManual();
@@ -282,7 +286,7 @@ export function App() {
       else if (k === 'p' && info.Z > 1) setMip((m) => !m);
       else if (k === 'm' && mode === '2d') setTool(tool === 'ruler' ? null : 'ruler');
       else if (k === 'b') setOpts({ scalebar: !opts.scalebar });
-      else if (k === 's') setDialog('snap'); else if (k === 'v') setDialog('video');
+      else if (k === 's') setDialog('snap'); else if (k === 'e') setDialog('export'); else if (k === 'v') setDialog('video');
       else if (e.key === 'ArrowUp' && info.Z > 1) { e.preventDefault(); setMip(false); setZ((v) => Math.min(info.Z - 1, v + 1)); }
       else if (e.key === 'ArrowDown' && info.Z > 1) { e.preventDefault(); setMip(false); setZ((v) => Math.max(0, v - 1)); }
     };
@@ -374,6 +378,7 @@ export function App() {
             <span class="sep" />
             <button class="ib accent" title="Save picture (S)" onClick={() => setDialog('snap')}><Icon n="camera" /></button>
             <button class="ib accent" title="Record video (V)" onClick={() => setDialog('video')}><Icon n="video" /></button>
+            <button class="exportbtn" title="Export images: each channel and every combination (E)" onClick={() => setDialog('export')}><Icon n="export" size={16} /><span>Export</span></button>
           </div>
         </footer>
       )}
@@ -386,6 +391,7 @@ export function App() {
       {toast && <div class={'toast glass ' + toast.kind} onClick={() => setToast(null)}>{toast.msg}</div>}
       {dialog === 'tutorial' && <TutorialDialog onClose={() => setDialog(null)} />}
       {dialog === 'snap' && info && <SnapDialog viewer={viewer} info={info} mode={mode} onClose={() => setDialog(null)} say={say} />}
+      {dialog === 'export' && info && <ExportDialog viewer={viewer} info={info} mode={mode} mip={mip} z={z} t={active.t} chans={chans} stem={stem} showPlane={showPlane} showPlaneExact={showPlaneExact} onClose={() => setDialog(null)} say={say} Modal={Modal} />}
       {dialog === 'video' && info && <VideoDialog viewer={viewer} info={info} mode={mode} mip={mip} showPlane={showPlane} showPlaneExact={showPlaneExact} z={z} onClose={() => setDialog(null)} say={say}
         keys={keys} saved={videoSaved} timeVideo={timeVideo} onPickViews={() => { setDialog(null); setKeyPick(true); }} />}
       {keyPick && info && <KeyBar viewer={viewer} mode={mode} keys={keys} setKeys={setKeys} onDone={() => { setKeyPick(false); setDialog('video'); }} />}
@@ -577,6 +583,10 @@ function SnapDialog({ viewer, info, mode, onClose, say }) {
   const [busy, setBusy] = useState(null);
   const dims = useMemo(() => {
     if (size === 'native' && mode === '2d') { const [bw, bh] = v.rotBox(v.pW, v.pH), k = Math.min(1, 7680 / Math.max(bw, bh)); return [Math.round(bw * k), Math.round(bh * k)]; }
+    if (mode === '2d') {   // the image's own shape
+      const side = Math.max(cw, chh);
+      return v.frameSize(Math.round(Math.min(7680, { screen: side, x2: side * 2, '4k': 3840, '8k': 7680 }[size] || side)));
+    }
     const w = { screen: cw, x2: cw * 2, '4k': 3840, '8k': 7680 }[size] || cw;
     const W = Math.min(7680, Math.round(w)); return [W, Math.round(W * chh / cw)];
   }, [size, mode]);
@@ -585,7 +595,7 @@ function SnapDialog({ viewer, info, mode, onClose, say }) {
     await new Promise((r) => setTimeout(r, 30));
     try {
       const [W, H] = dims;
-      const cv = v.renderImage(W, H, { scalebar: sb, legend, box, native: size === 'native', quality: 'best', onProgress: (f) => setBusy({ frac: f * 0.9, text: 'Rendering' }) });
+      const cv = v.renderImage(W, H, { scalebar: sb, legend, box, native: size === 'native', shaped: mode === '2d', own: true, quality: 'best', onProgress: (f) => setBusy({ frac: f * 0.9, text: 'Rendering' }) });
       setBusy({ frac: 0.92, text: 'Saving' });
       let blob;
       if (fmt === 'png') blob = await canvasToBlob(cv, 'image/png');

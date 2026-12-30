@@ -93,13 +93,17 @@ export const TIPS = {
   scalebar: 'Shows a scale bar in micrometers. It needs the pixel size, which most microscope files contain. In 3D with perspective, it is true for the middle of the volume (nearer parts look bigger); in orthographic projection it is true everywhere.',
   ruler: 'Measure a distance: click the start, then click the end. The length appears on the line. Up to eight measurements stay on screen.',
   fit: 'Fit the whole image on the screen (or double-click the image).',
+  exportwhat: 'Singles + all combinations saves each channel on its own, then every pair, every group of three and so on. With 3 channels that is 7 pictures.',
+  exportsize: 'Original pixels (2D) saves the whole image, one to one. The other choices set the longer side: screen size, twice that, 4K or 8K. In 2D the picture keeps the shape of your image.',
+  exportshape: 'The width to height of the pictures. Automatic keeps the shape of the image in 2D (a square image stays square) and the shape of the screen in Slices and 3D. With 1:1, 4:3, 16:9 or 9:16 the picture is never stretched or cut: plain background is added around it.',
+  exportplanes: 'For a Z-stack: save only what is shown now, or one picture for every plane (each combination gets its own sub-folder).',
   snapshot: 'Save what you see as a picture: PNG, JPEG, TIFF or BMP, at screen size up to 8K.',
   video: 'Record the 3D view turning, or a walk through the planes, as a video file. Pick a movement, press Record, and PixxCell saves it when it is done.',
   series: 'Some files hold several images (series or positions). Pick which one to show.',
   engine: 'What draws the image. A graphics card (GPU) is fastest; without one, PixxCell uses the processor (CPU), which works but is slower in 3D.',
   slices: 'Three cuts through the stack at right angles: from the top (XY), from the front (XZ) and from the side (YZ). Click to move the crosshair; scroll over a panel to step through it.',
   format: 'PNG: sharp and lossless, best for figures. JPEG: small files for slides and email. TIFF: lossless, for journals and ImageJ (keeps the pixel size). BMP: for older programs.',
-  size: 'Picture size in pixels. Screen size saves what you see; 4K and 8K are for posters and big figures. Original pixels (2D only) saves every pixel of the image, one to one.',
+  size: 'Picture size in pixels. Screen size saves what you see; 4K and 8K are for posters and big figures. Original pixels (2D only) saves every pixel of the image, one to one. In 2D the picture has the shape of your image, so a square image gives a square picture.',
   legend: 'Writes the channel names, in their colors, in the corner of the picture.',
   preset: 'The movement of the camera during the video. All start from the view you have now.',
   vres: 'Video size. 1080p (Full HD) plays everywhere; 4K is sharper but larger and slower to make.',
@@ -171,7 +175,7 @@ export const MANUAL = [
     { tip: 'You can always fix a name by hand: click the channel name in the Channels tab and type a new one. The new name is used in the legend of saved pictures and videos. Renaming in PixxCell does not change your file.' },
   ] },
   { id: 'screen', title: 'The screen at a glance', blocks: [
-    { list: ['**Top left:** the PixxCell logo and the file menu (open, switch or close files).', '**Top middle:** the view switch: **2D**, **Slices** and **3D**.', '**Top right:** Help, full screen, and the button that shows or hides the side panel.', '**Right side panel:** **Channels** (colors and contrast), **View** (display settings) and **Info** (what the file says about itself).', '**Bottom:** the plane slider and the tools: fit, ruler, scale bar, snapshot and video.', '**Bottom left:** the position and values under the mouse. **Bottom right:** what is drawing the image (graphics card or processor).'] },
+    { list: ['**Top left:** the PixxCell logo and the file menu (open, switch or close files).', '**Top middle:** the view switch: **2D**, **Slices** and **3D**.', '**Top right:** Help, full screen, and the button that shows or hides the side panel.', '**Right side panel:** **Channels** (colors and contrast), **View** (display settings) and **Info** (what the file says about itself).', '**Bottom:** the plane slider and the tools: fit, ruler, scale bar, snapshot, video and Export.', '**Bottom left:** the position and values under the mouse. **Bottom right:** what is drawing the image (graphics card or processor).'] },
     { tip: 'Every setting has a small ? next to it. Point at it (or tap it) to see what the setting does.' },
   ] },
   { id: 'view2d', title: 'Looking at an image in 2D', blocks: [
@@ -205,6 +209,12 @@ export const MANUAL = [
     { list: ['**PNG:** sharp and lossless. Best for figures.', '**JPEG:** small files for slides, email and the web.', '**TIFF:** lossless, accepted by journals; ImageJ and Fiji read the pixel size from it.', '**BMP:** for older programs.'] },
     { p: 'Sizes go from the screen size up to **8K** (7680 pixels wide) for posters. In 2D, **Original pixels** saves every pixel of the image, one to one. You can add the scale bar and the channel names, and in 3D leave out the outline box.' },
   ] },
+  { id: 'export', title: 'Exporting every channel and combination', blocks: [
+    { p: 'Click **Export** (or press E) to save each channel and every combination of channels as separate pictures. With three channels you get 1, 2, 3, 1+2, 1+3, 2+3 and 1+2+3.' },
+    { list: ['**Preview:** shows what will be saved. In 2D, drag it to move the tissue and use **Zoom** or the mouse wheel to choose how much is in the frame. **Whole image** puts everything back.', '**Channels:** tick the ones to include. All are ticked to start with, even hidden ones.', '**Save:** singles and all combinations, singles only, or only the merged picture.', '**Format:** PNG, JPEG, TIFF or BMP.', '**Size:** in 2D, **Original pixels** saves the whole image one to one. 8K is the largest choice. Every size uses the frame shown in the preview.', '**Shape:** Automatic, 1:1, 4:3, 16:9 or 9:16. The picture is never stretched or cut; plain background fills the rest of the shape.', '**Planes** (2D, Z-stacks): the picture shown now, or every plane.'] },
+    { p: 'Then click **Choose where to save** and pick a place, for example your Desktop or another drive. PixxCell makes a new folder there, named after your file, and puts the pictures in it. Nothing already there is overwritten. Your browser may ask you to allow saving.' },
+    { tip: 'Making folders works in Chrome and Edge on computers. In Firefox, Safari and on phones the same folder comes as one ZIP file in your Downloads. The colors, contrast and gamma are the ones on screen, so set them first.' },
+  ] },
   { id: 'video', title: 'Making a video', blocks: [
     { p: 'Click the **video camera** (or press V). The video window has three parts: **Camera**, **Channels** and **Output**. Every choice in one part works with every choice in the others.' },
     { p: '**Camera.** Pick a movement, for example a 360° turntable, a gentle rock, a tilted orbit, a zoom, or (in 2D) a walk through the planes. For turning movements you can set the number of turns and the direction. **No movement** keeps the view still. **My own path** moves smoothly through views you choose: click **Set views**, turn and zoom the 3D view, press **Add view** for each view you want (two or more), then press **Done**.' },
@@ -213,7 +223,7 @@ export const MANUAL = [
     { p: 'PixxCell draws every frame at full quality itself, rather than filming the screen, so no frames are lost even on a slow computer. The video is saved as MP4 when the browser can make it (Chrome, Edge, Safari), otherwise as WebM, which plays in browsers and in VLC.' },
   ] },
   { id: 'keys', title: 'Keyboard and touch shortcuts', blocks: [
-    { list: ['**1, 2, 3:** 2D, Slices, 3D.', '**F** or double-click: fit.  **+ / −:** zoom.', '**Up / Down arrows:** previous / next plane.  **P:** max projection on or off.', '**M:** ruler.  **B:** scale bar.  **S:** save picture.  **V:** video.', '**R:** turn the 2D image right 90° (**Shift + R:** left).  **Shift + drag:** turn it freely.  **Two-finger twist** on a touch screen also turns it.', '**H** or **?:** open this manual.  **Esc:** close a window.', 'Touch: one finger turns or moves, two fingers pinch to zoom.'] },
+    { list: ['**1, 2, 3:** 2D, Slices, 3D.', '**F** or double-click: fit.  **+ / −:** zoom.', '**Up / Down arrows:** previous / next plane.  **P:** max projection on or off.', '**M:** ruler.  **B:** scale bar.  **S:** save picture.  **E:** export.  **V:** video.', '**R:** turn the 2D image right 90° (**Shift + R:** left).  **Shift + drag:** turn it freely.  **Two-finger twist** on a touch screen also turns it.', '**H** or **?:** open this manual.  **Esc:** close a window.', 'Touch: one finger turns or moves, two fingers pinch to zoom.'] },
   ] },
   { id: 'compat', title: 'Works everywhere', blocks: [
     { p: 'PixxCell is a single web page. It runs in any recent Chrome, Edge, Firefox or Safari on Windows, macOS, Linux, ChromeOS, iPad and Android tablets. It uses the graphics card through WebGL2, which every major card supports (NVIDIA, AMD, Intel, Apple). When no graphics card is available, it switches to a processor-only renderer: 2D and slices work normally, and 3D shows a maximum intensity projection.' },

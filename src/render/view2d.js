@@ -83,6 +83,17 @@ export class View2D {
 
   setSmooth(on) { this.smooth = !!on; this.applyFilter(); }
 
+  // For saved pictures at one screen pixel per image pixel or larger: read the image itself only. Some graphics
+  // drivers otherwise mix in the half-size copy at exactly 1:1, which softens "Original pixels" pictures.
+  setExact(on) {
+    const { gl, ext } = this.ctx;
+    if (!this.tex) return;
+    if (!on) return this.applyFilter();
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, this.smooth ? gl.LINEAR : gl.NEAREST);
+    if (ext.aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 1);
+  }
+
   // view: { scale, offX, offY } in screen pixels of the target; tile from renderTiled or the whole canvas
   draw(view, chans, opts, tile) {
     const gl = this.ctx.gl, u = this.prog.uni;

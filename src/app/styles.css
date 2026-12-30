@@ -200,6 +200,13 @@ h1 { font-size: 46px; letter-spacing: -0.5px; margin: 18px 0 4px; font-weight: 7
 .mhead span { color: var(--text); flex: 1; }
 .mbtns { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 .mbtns .note { margin-right: auto; }
+.modal.wide:has(.exp) { width: min(920px, 100%); }
+.exp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 18px; align-items: start; }
+.exppre { position: sticky; top: 0; text-align: center; } .exppre .row { text-align: left; }
+.exppre canvas { display: block; margin: 0 auto; height: auto; border: 1px solid rgba(62, 230, 224, 0.45); border-radius: 6px; background: #000; }
+.exppre canvas.drag { cursor: grab; touch-action: none; } .exppre canvas.drag:active { cursor: grabbing; }
+.expbtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+@media (max-width: 760px) { .exp { grid-template-columns: minmax(0, 1fr); } .exppre { position: static; } }
 .mtext { color: var(--mute); }
 .presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; margin: 6px 0 10px; }
 .preset { display: grid; gap: 3px; text-align: left; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02); border-radius: 12px; padding: 10px; cursor: pointer; }
@@ -301,3 +308,17 @@ input.txt { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 9px;
   content: var(--visits, ""); position: absolute; left: 0; top: 100%; font-size: 9px; line-height: 1; white-space: nowrap; color: var(--mute); pointer-events: none; }
 .visits .credit { bottom: 14px; }
 .visits .pfoot { padding-bottom: 16px; }
+
+/* Export button and window */
+.exportbtn { display: flex; align-items: center; gap: 6px; height: 34px; margin-left: 6px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--cyan); background: var(--cyan2); color: var(--cyan); font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip.pick { display: flex; align-items: center; gap: 7px; }
+.chip.pick i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.chip.pick.sel { color: var(--text); border-color: var(--cyan); background: var(--cyan2); }
+@media (max-width: 900px) { .exportbtn { padding: 0 9px; margin-left: 2px; } .exportbtn span { display: none; } }
+/* narrow screens: the plane slider gets its own row, so the tool buttons (and Export) stay on the screen */
+@media (max-width: 700px) {
+  .bottom { flex-direction: column; gap: 4px; width: max-content; }
+  .app:has(.bottom .zbar) .side { bottom: 118px; }
+  .app:has(.bottom .zbar + .zbar) .side { bottom: 154px; }
+}

@@ -17,6 +17,7 @@ export const SHOTS = {
   ],
   measure: [{ img: '2d_ruler', caption: 'Zoomed in, with a measurement and the scale bar. The bottom-left corner shows the position and channel values under the mouse.' }],
   snap: [{ img: 'snapshot', caption: 'The Save picture window.' }],
+  export: [{ img: 'export', caption: 'The Export window: pick the channels, format, size and shape.' }, { img: 'export_result', caption: 'What Export saves for three channels: seven pictures in one new folder.' }],
   video: [{ img: 'video', caption: 'The Record video window: choose the camera movement, how the channels appear, and the output, then click Record.' }],
   compat: [{ img: 'info', caption: 'The Info tab shows what the file says about itself, and what is drawing the image (graphics card or processor).' }],
 };
@@ -27,7 +28,7 @@ export const SCREEN_LEGEND = [
   '**Help, full screen, and side panel** on or off.',
   '**Side panel tabs:** Channels (colors and contrast, save and load settings), View (display settings), Info (about the file).',
   '**A channel:** eye to show or hide, color dot, name, Auto contrast, histogram with the black and white handles, and gamma.',
-  '**Bottom bar:** Max projection and plane slider, then fit, ruler, scale bar, save picture and record video.',
+  '**Bottom bar:** Max projection and plane slider, then fit, ruler, scale bar, save picture, record video and **Export**.',
   '**Readout:** position and values under the mouse.',
   '**What is drawing the image** (graphics card or processor) and the credit.',
   '**Scale bar** in micrometers.',
@@ -37,5 +38,5 @@ export const QUICK_START = [
   ['Open', 'Drag a microscope file onto the page, or click **Open files**. No file? Click **Try the demo**.'],
   ['Look', 'Switch between **2D**, **Slices** and **3D** at the top. Scroll to zoom, drag to move or turn.'],
   ['Adjust', 'In **Channels**, show or hide channels, pick colors, and press **Auto** for good contrast.'],
-  ['Save', 'Click the camera for a picture (PNG, JPEG, TIFF, BMP, up to 8K) or the video camera for a video.'],
+  ['Save', 'Click the camera for a picture (PNG, JPEG, TIFF, BMP, up to 8K) or the video camera for a video. **Export** saves every channel and combination into a new folder.'],
 ];
